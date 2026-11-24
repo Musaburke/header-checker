@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+public/app.js
+public/app.js.map
+.taste-skill/inspect/
+.DS_Store
