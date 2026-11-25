@@ -28,7 +28,7 @@
   <section class="page-head" aria-labelledby="title">
     <div class="tile" data-in>
       <h1 id="title">How Header Audit works</h1>
-      <p>A scanner that fetches any address you give it is a gift to attackers. Here is how this one refuses, and why each header it grades matters.</p>
+      <p>A scanner that fetches any address is a gift to attackers. Here is how this one says no, and why each header matters.</p>
     </div>
   </section>
 
@@ -37,6 +37,28 @@
     <div class="chapter-body">
       <div class="prose" data-in>
         <p>When our server fetches a site for you, it does so from inside Cloudflare’s network. If it fetched anything it was given, someone could ask it for a private address, a cloud metadata service that hands out keys, or an admin page that trusts internal traffic. That attack is server-side request forgery (SSRF). Every request the scanner makes passes these checks, in this order.</p>
+      </div>
+      <div class="frags" data-in>
+        <div class="frag" data-ui>
+          <p class="frag-title">What gets refused</p>
+          <ul class="mini">
+            <li><span>http://localhost</span><b class="no">Internal name</b></li>
+            <li><span>http://0177.0.0.1</span><b class="no">Loopback</b></li>
+            <li><span>http://169.254.169.254</span><b class="no">Metadata range</b></li>
+            <li><span>http://[::ffff:10.0.0.1]</span><b class="no">Private</b></li>
+            <li><span>https://example.org:22</span><b class="no">Port</b></li>
+            <li><span>https://example.org</span><b class="ok">Allowed</b></li>
+          </ul>
+        </div>
+        <div class="frag frag-light" data-ui>
+          <p class="frag-title">What the API sends back</p>
+          <pre><code>POST /api/scan
+{"url": "http://169.254.169.254/"}
+
+422
+{"code": "blocked-address",
+ "error": "That address is a link-local address, where cloud metadata services live, so it is refused."}</code></pre>
+        </div>
       </div>
       <div class="defence" data-in>
         <h3>Only public web addresses</h3>
@@ -78,7 +100,7 @@
   </section>
 
   <section class="chapter" id="headers" aria-labelledby="headers-heading">
-    <h2 id="headers-heading">What each header stops, and what it’s worth</h2>
+    <h2 id="headers-heading">What each header is worth</h2>
     <div class="chapter-body">
       <div class="prose" data-in>
         <p>The grade starts at 100. Each check can lose up to its weight, and the result page lists every point lost. Weights follow how much harm each header prevents, not how common it is.</p>
@@ -98,7 +120,7 @@
         <li><div><b>Cross-Origin-Embedder-Policy</b><span class="p">With COOP, gives full cross-origin isolation. Worth little unless the page needs it, so it costs little.</span></div><span class="pts">2</span></li>
         <li class="sum"><div><b>Total</b><span class="p">Obsolete <code>X-XSS-Protection</code> is flagged but costs nothing.</span></div><span class="pts">100</span></li>
       </ul>
-      <ul class="bands" aria-label="Grade bands" data-in>
+      <ul class="bands" aria-label="Grade bands" data-in data-ui>
         <li class="b-pass">A+<span>95 and up</span></li>
         <li class="b-pass">A<span>85 to 94</span></li>
         <li class="b-warn">B<span>70 to 84</span></li>
@@ -112,6 +134,23 @@
   <section class="chapter" id="email" aria-labelledby="email-heading">
     <h2 id="email-heading">How the email checks work</h2>
     <div class="chapter-body">
+      <div class="frags" data-in>
+        <div class="frag frag-light" data-ui>
+          <p class="frag-title">The records we read</p>
+          <pre><code>example.org.        TXT "v=spf1 include:_spf.google.com -all"
+_dmarc.example.org. TXT "v=DMARC1; p=reject; rua=mailto:dmarc@example.org"
+google._domainkey.example.org. TXT "v=DKIM1; k=rsa; p=MIIBIjANBg…"</code></pre>
+        </div>
+        <div class="frag" data-ui>
+          <p class="frag-title">The line a phishing check starts from</p>
+          <ul class="mini">
+            <li><span>spf=pass smtp.mailfrom=mailer-247.example</span><b class="ok">Pass</b></li>
+            <li><span>dkim=pass header.d=mailer-247.example</span><b class="ok">Pass</b></li>
+            <li><span>dmarc=fail header.from=northfield-bank.example</span><b class="no">Fail</b></li>
+          </ul>
+          <p>Both checks pass for the sender’s own domain, yet DMARC fails, because neither belongs to the bank named in From.</p>
+        </div>
+      </div>
       <div class="defence" data-in>
         <h3>SPF</h3>
         <p>The TXT record listing the servers allowed to send for a domain. We check there is exactly one, how it ends (<code>-all</code> or <code>~all</code> good, <code>?all</code> and <code>+all</code> useless), that <code>ptr</code> isn’t used, and count DNS lookups through every <code>include:</code> against the limit of 10.</p>
@@ -154,7 +193,6 @@
         <li><div><a href="https://www.rfc-editor.org/rfc/rfc8601">RFC 8601: Authentication-Results</a></div><span>How receivers record SPF, DKIM and DMARC results.</span></li>
         <li><div><a href="https://www.rfc-editor.org/rfc/rfc5321">RFC 5321</a> and <a href="https://www.rfc-editor.org/rfc/rfc5322">RFC 5322</a></div><span>Received lines, Return-Path and the message header format.</span></li>
       </ul>
-      <a class="more" href="/#scan">Scan a site</a>
     </div>
   </section>
 </main>

@@ -252,7 +252,7 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
   const graded = g.checks.filter((c) => c.weight).length;
   const losses = h(
     "div",
-    { class: "tile losses" },
+    { class: "tile losses", "data-ui": true },
     h("h3", {}, "Where the points went"),
     g.losses.length
       ? h(
@@ -267,7 +267,7 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
 
   const route = h(
     "div",
-    { class: "tile route" },
+    { class: "tile route", "data-ui": true },
     h("h3", {}, "The route we took"),
     h(
       "ol",
@@ -292,7 +292,7 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
 
   const grade = h(
     "div",
-    { class: "grade", "data-band": band(g.letter) },
+    { class: "grade", "data-band": band(g.letter), "data-ui": true },
     h("p", { class: "grade-letter", "aria-label": `Grade ${g.letter}` }, h("span", {}, g.letter)),
     h("div", {}, h("p", { class: "grade-score" }, `${g.score} of 100`), h("p", { class: "grade-meta" }, site)),
   );
@@ -388,13 +388,13 @@ function renderMail(r: EmailReport, example: boolean): void {
   );
   const grade = h(
     "div",
-    { class: "grade", "data-band": band(r.letter) },
+    { class: "grade", "data-band": band(r.letter), "data-ui": true },
     h("p", { class: "grade-letter", "aria-label": `Grade ${r.letter}` }, h("span", {}, r.letter)),
     h("p", { class: "verdict-text" }, r.verdict),
   );
   const looked = h(
     "div",
-    { class: "tile looked" },
+    { class: "tile looked", "data-ui": true },
     h("h3", {}, "What we looked up"),
     h(
       "ul",
