@@ -1,0 +1,52 @@
+# Header Audit
+
+Paste a web address and see how well its security headers protect visitors: a grade for each header, what it stops, and the exact line to fix it for Cloudflare, Netlify, nginx or Apache. A second tab checks a domain's SPF, DMARC and DKIM, and reads pasted email headers to spot phishing.
+
+## Run it
+
+```sh
+npm install
+npm run dev        # builds the client, then wrangler dev on http://localhost:8791
+```
+
+Checks (type check, 258 unit tests, build):
+
+```sh
+npm run check
+```
+
+## What it checks
+
+**Website tab.** The Worker fetches the address and returns the raw facts: every redirect hop, response headers, cookie names and flags (values removed), any `<meta>` CSP, and whether plain `http://` sends you to `https://`. The browser grades them:
+
+- Content-Security-Policy, directive by directive: `'unsafe-inline'`, `'unsafe-eval'`, wildcards and `https:` sources, missing `object-src`, `base-uri`, `frame-ancestors`, report-only versus enforced, nonces, hashes and `'strict-dynamic'`.
+- Strict-Transport-Security, X-Content-Type-Options, framing (CSP `frame-ancestors` or X-Frame-Options), Referrer-Policy, Permissions-Policy, COOP, CORP, COEP, cookie flags, server and version leaks, and the HTTPS redirect.
+- One score out of 100 with every lost point listed. Weights are on the How it works page.
+
+**Email tab.**
+
+- Domain check: SPF (record count, `all` qualifier, `ptr`, the 10-lookup limit through every `include:`), DMARC (policy, subdomain policy, `pct`, reporting) and DKIM at common selectors, looked up from your browser over DNS-over-HTTPS.
+- Phishing check: paste raw headers to see the Received chain as a route, the Authentication-Results, and any From, Return-Path or Reply-To mismatch, with a plain verdict. Parsing runs in the browser; the text is never sent anywhere.
+
+## Security
+
+The scanner is a server that fetches addresses strangers give it, so server-side request forgery is the main risk. Every hop, including every redirect, is checked: http and https only, ports 80 and 443, no credentials, internal names refused, DNS resolved first and refused if any address is private, loopback, link-local, metadata or reserved (including IPv4 hidden in IPv6). Five redirects at most, 8 seconds, 256 KB, and 10 scans a minute per address. See [docs/threat-model.md](docs/threat-model.md).
+
+The site itself sends a strict CSP with no inline script and Trusted Types (`public/_headers`).
+
+## Layout
+
+```
+src/server/   Worker: SSRF guard (ssrf.ts, ip.ts) and /api/scan (worker.ts)
+src/shared/   Graders shared by client and tests: csp, grade, fixes, email, phish, dns
+src/client/   Page rendering (no framework, no innerHTML)
+public/       index.html, how.html, styles.css, _headers, example scans, fonts
+tests/        vitest unit tests
+docs/         threat-model.md, sources.md
+```
+
+Every rule and claim is sourced in [docs/sources.md](docs/sources.md).
+
+## Not deployed
+
+No production deploy yet. Before deploying, confirm the `SCAN_LIMIT` rate-limit binding and the `global_fetch_strictly_public` flag in the Cloudflare dashboard.
