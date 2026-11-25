@@ -80,18 +80,31 @@ interface DohAnswer {
   data: string;
 }
 
-/** Resolve A and AAAA over Cloudflare's DNS-over-HTTPS JSON API. */
-export function dohResolver(fetcher: typeof fetch): Resolver {
+/**
+ * DNS-over-HTTPS JSON endpoints, tried in order. The IP-literal one comes first because some ISPs
+ * hijack the cloudflare-dns.com name (seen while building this on a UK home connection).
+ */
+export const DOH_ENDPOINTS = ["https://1.1.1.1/dns-query", "https://dns.google/resolve", "https://cloudflare-dns.com/dns-query"];
+
+/** Resolve A and AAAA over DNS-over-HTTPS. */
+export function dohResolver(fetcher: typeof fetch, endpoints = DOH_ENDPOINTS): Resolver {
+  const lookup = async (host: string, type: "A" | "AAAA", signal: AbortSignal) => {
+    for (const ep of endpoints) {
+      try {
+        const res = await fetcher(`${ep}?name=${encodeURIComponent(host)}&type=${type}`, { headers: { accept: "application/dns-json" }, signal });
+        if (!res.ok) continue;
+        const body = (await res.json()) as { Status: number; Answer?: DohAnswer[] };
+        if (body.Status !== 0 && body.Status !== 3) continue;
+        return body.Answer ?? [];
+      } catch (e) {
+        if (signal.aborted) throw new GuardError("timeout", "The DNS lookup took too long.");
+      }
+    }
+    throw new GuardError("dns-failed", "The DNS lookup failed.");
+  };
   return async (host, signal) => {
     const ask = async (type: "A" | "AAAA") => {
-      const res = await fetcher(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(host)}&type=${type}`, {
-        headers: { accept: "application/dns-json" },
-        signal,
-      });
-      if (!res.ok) throw new GuardError("dns-failed", "The DNS lookup failed.");
-      const body = (await res.json()) as { Status: number; Answer?: DohAnswer[] };
-      if (body.Status !== 0 && body.Status !== 3) throw new GuardError("dns-failed", "The DNS lookup failed.");
-      const answers = body.Answer ?? [];
+      const answers = await lookup(host, type, signal);
       // A CNAME pointing at an internal name is refused even if it also returns a public address.
       for (const a of answers) {
         if (a.type === 5) {

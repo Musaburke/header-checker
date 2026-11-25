@@ -1,0 +1,111 @@
+{
+ "domain": "github.com",
+ "checkedAt": "2026-11-25T00:00:14.939Z",
+ "checks": [
+  {
+   "id": "spf",
+   "name": "SPF",
+   "stops": "Lists the servers allowed to send mail for this domain, so receivers can spot mail from anywhere else.",
+   "level": "warn",
+   "status": "Soft (~all)",
+   "value": "v=spf1 ip4:192.30.252.0/22 ip4:172.170.10.240/28 ip4:40.78.162.192/28 ip4:172.170.3.48/28 include:spf.protection.outlook.com include:_netblocks.google.com include:_netblocks2.google.com include:mail.zendesk.com include:_spf.salesforce.com include:servers.mcsv.net include:mktomail.com include:sendgrid.net ip4:62.253.227.114 ip4:166.78.69.169 ip4:166.78.69.170 ip4:166.78.71.131 ~all",
+   "found": "10 of the 10 allowed DNS lookups used.",
+   "details": [
+    {
+     "level": "pass",
+     "text": "~all: mail from other servers is marked as suspicious. Fine when DMARC is set to quarantine or reject."
+    },
+    {
+     "level": "warn",
+     "text": "10 of the 10 allowed DNS lookups used."
+    },
+    {
+     "level": "info",
+     "text": "Sends through: spf.protection.outlook.com, _netblocks.google.com, _netblocks2.google.com, mail.zendesk.com, _spf.salesforce.com, servers.mcsv.net, mktomail.com, sendgrid.net."
+    }
+   ],
+   "fix": "github.com.  TXT  \"v=spf1 ip4:192.30.252.0/22 ip4:172.170.10.240/28 ip4:40.78.162.192/28 ip4:172.170.3.48/28 include:spf.protection.outlook.com include:_netblocks.google.com include:_netblocks2.google.com include:mail.zendesk.com include:_spf.salesforce.com include:servers.mcsv.net include:mktomail.com include:sendgrid.net ip4:62.253.227.114 ip4:166.78.69.169 ip4:166.78.69.170 ip4:166.78.71.131 -all\""
+  },
+  {
+   "id": "dmarc",
+   "name": "DMARC",
+   "stops": "Tells receivers what to do with mail that fails SPF and DKIM for this domain, and is the only check tied to the From address people see.",
+   "level": "pass",
+   "status": "Quarantine",
+   "value": "v=DMARC1; p=quarantine; sp=reject; pct=100; rua=mailto:dmarc@github.com; ruf=mailto:dmarc@github.com; fo=1",
+   "found": "Enforced at quarantine, with reports switched on.",
+   "details": [
+    {
+     "level": "pass",
+     "text": "p=quarantine: forged mail goes to spam."
+    },
+    {
+     "level": "info",
+     "text": "sp=reject: subdomains get a different policy."
+    },
+    {
+     "level": "pass",
+     "text": "Aggregate reports go to mailto:dmarc@github.com."
+    }
+   ],
+   "fix": null
+  },
+  {
+   "id": "dkim",
+   "name": "DKIM",
+   "stops": "Signs each message so receivers can tell it really came from this domain and wasn't changed on the way.",
+   "level": "warn",
+   "status": "8 keys found",
+   "value": "google._domainkey: v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQ…\nselector1._domainkey: v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCxZC…\nk1._domainkey: k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDbNrX2cY/GUKI…\nk2._domainkey: v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQ…\nk3._domainkey: v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQ…\ns1._domainkey: k=rsa; t=s; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyn…\ns2._domainkey: k=rsa; t=s; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnN…\ncm._domainkey: k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDXLybkpDQnCyQ…",
+   "found": "A key shorter than 2048 bits is published.",
+   "details": [
+    {
+     "level": "pass",
+     "text": "google: 2048-bit RSA key."
+    },
+    {
+     "level": "warn",
+     "text": "selector1: 1024-bit RSA key. 2048-bit is the current advice."
+    },
+    {
+     "level": "warn",
+     "text": "k1: 1024-bit RSA key. 2048-bit is the current advice."
+    },
+    {
+     "level": "pass",
+     "text": "k2: 2048-bit RSA key."
+    },
+    {
+     "level": "pass",
+     "text": "k3: 2048-bit RSA key."
+    },
+    {
+     "level": "pass",
+     "text": "s1: 2048-bit RSA key."
+    },
+    {
+     "level": "pass",
+     "text": "s2: 2048-bit RSA key."
+    },
+    {
+     "level": "warn",
+     "text": "cm: 1024-bit RSA key. 2048-bit is the current advice."
+    }
+   ],
+   "fix": "Rotate to a 2048-bit key in your mail provider's settings, publish it under a new selector, then remove the old one."
+  },
+  {
+   "id": "mx",
+   "name": "Mail servers (MX)",
+   "level": "info",
+   "status": "1 server",
+   "value": "github-com.mail.protection.outlook.com",
+   "stops": "Says where mail for this domain is delivered. Shown for context; it isn't graded.",
+   "found": "Mail is received by github-com.mail.protection.outlook.com.",
+   "details": [],
+   "fix": null
+  }
+ ],
+ "letter": "B",
+ "verdict": "Forged mail using this domain should be stopped. A few settings could be tighter."
+}

@@ -151,6 +151,7 @@ async function handleScan(req: Request, env: Env): Promise<Response> {
     return json(await scan(target, deps));
   } catch (e) {
     if (e instanceof GuardError) return fail(e.code, e.message, STATUS_FOR[e.code] ?? 400);
+    console.error("scan failed", e instanceof Error ? e.message : String(e));
     return fail("fetch-failed", "The scan failed.", 500);
   }
 }

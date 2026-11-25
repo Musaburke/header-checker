@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "noUnusedLocals": true
   },
-  "include": ["src/client", "src/shared", "tests"]
+  "include": ["src/client", "src/shared"]
 }
