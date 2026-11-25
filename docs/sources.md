@@ -36,7 +36,7 @@ Every rule Header Audit applies, and every claim on its pages, traced to where i
 | Claim or rule | Source |
 | --- | --- |
 | Range API: send the first 5 characters of the SHA-1 hash, get back every suffix with a count; match locally | [Have I Been Pwned API v3: Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords) |
-| `Add-Padding: true` pads replies with zero-count lines so size doesn't reveal the prefix (the docs say 800 to 1,000 results; prefixes that already hold more real hashes get only a few padding lines, 15 to 90 in our checks on 25 November 2026) | [HIBP API v3](https://haveibeenpwned.com/API/v3#PwnedPasswords), [Troy Hunt: Enhancing Pwned Passwords privacy with padding](https://www.troyhunt.com/enhancing-pwned-passwords-privacy-with-padding/) |
+| `Add-Padding: true` pads replies with zero-count lines so size doesn't reveal the prefix (the amount changes on every request; in our checks on 25 November 2026 replies held about 2,050 to 2,200 lines, of which 61 to 182 were padding) | [HIBP API v3](https://haveibeenpwned.com/API/v3#PwnedPasswords), [Troy Hunt: Enhancing Pwned Passwords privacy with padding](https://www.troyhunt.com/enhancing-pwned-passwords-privacy-with-padding/) |
 | 16^5 = 1,048,576 possible prefixes; SHA-1 used as a lookup key | [Troy Hunt: Understanding HIBP's use of SHA-1 and k-anonymity](https://www.troyhunt.com/understanding-have-i-been-pwneds-use-of-sha-1-and-k-anonymity/) |
 | k-anonymity design of the range search | [Cloudflare: Validating leaked passwords with k-anonymity](https://blog.cloudflare.com/validating-leaked-passwords-with-k-anonymity/) |
 | Services should block passwords from previous breaches | [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) (blocklists) |

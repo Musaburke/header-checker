@@ -6,7 +6,7 @@
 export const RANGE_URL = "https://api.pwnedpasswords.com/range/";
 /** Generous cap: longer input is almost certainly a paste mistake, and hashing it is pointless. */
 export const MAX_PASSWORD = 1024;
-/** A padded reply holds 800 to 1,000 lines of 40 bytes or so; anything far bigger is not a real reply. */
+/** A padded reply held about 2,050 to 2,200 lines of 40 bytes or so in our checks; anything far bigger is not a real reply. */
 export const MAX_REPLY_BYTES = 256 * 1024;
 /** How many suffix rows the result shows around where yours sits. */
 export const WINDOW = 7;

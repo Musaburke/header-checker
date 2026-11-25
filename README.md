@@ -28,7 +28,7 @@ npm run check
 - Domain check: SPF (record count, `all` qualifier, `ptr`, the 10-lookup limit through every `include:`), DMARC (policy, subdomain policy, `pct`, reporting) and DKIM at common selectors, looked up from your browser over DNS-over-HTTPS.
 - Phishing check: paste raw headers to see the Received chain as a route, the Authentication-Results, and any From, Return-Path or Reply-To mismatch, with a plain verdict. Parsing runs in the browser; the text is never sent anywhere.
 
-**Password tab.** The browser hashes the password with SHA-1 (Web Crypto), sends only the first 5 of the 40 hex characters to Have I Been Pwned's Pwned Passwords range API with `Add-Padding: true`, and looks for the other 35 in the reply on the page. The result shows the hash split into what was sent and what stayed, the request, and the suffixes around yours. The password and full hash are never logged, stored, put in the URL or sent (`src/shared/pwned.ts`).
+**Password tab.** The browser hashes the password with SHA-1 (Web Crypto), sends only the first 5 of the 40 hex characters to Have I Been Pwned's Pwned Passwords range API with `Add-Padding: true`, and looks for the other 35 in the reply on the page. The result shows the hash split into what was sent and what stayed, the request, and the first rows of the reply with yours masked. The password and full hash are never logged, stored, put in the URL or sent (`src/shared/pwned.ts`).
 
 ## Security
 
