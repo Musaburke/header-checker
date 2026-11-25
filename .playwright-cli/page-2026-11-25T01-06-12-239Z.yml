@@ -1,0 +1,409 @@
+- generic [active] [ref=f18e1]:
+  - link "Skip to the content" [ref=f18e2] [cursor=pointer]:
+    - /url: "#ssrf"
+  - banner [ref=f18e4]:
+    - link "Header Audit" [ref=f18e5] [cursor=pointer]:
+      - /url: /
+    - navigation "Main" [ref=f18e6]:
+      - link "Email" [ref=f18e7] [cursor=pointer]:
+        - /url: /#email
+      - link "How it works" [ref=f18e8] [cursor=pointer]:
+        - /url: /how.html
+  - main [ref=f18e9]:
+    - region [ref=f18e10]:
+      - generic [ref=f18e11]:
+        - heading "How Header Audit works" [level=1] [ref=f18e12]
+        - paragraph [ref=f18e13]: A scanner that fetches any address is a gift to attackers. Here is how this one says no, and why each header matters.
+    - region [ref=f18e14]:
+      - heading "The scanner can’t be pointed inward" [level=2] [ref=f18e15]
+      - generic [ref=f18e16]:
+        - paragraph [ref=f18e18]: When our server fetches a site for you, it does so from inside Cloudflare’s network. If it fetched anything it was given, someone could ask it for a private address, a cloud metadata service that hands out keys, or an admin page that trusts internal traffic. That attack is server-side request forgery (SSRF). Every request the scanner makes passes these checks, in this order.
+        - generic [ref=f18e19]:
+          - generic [ref=f18e20]:
+            - paragraph [ref=f18e21]: What gets refused
+            - list [ref=f18e22]:
+              - listitem [ref=f18e23]:
+                - generic [ref=f18e24]: http://localhost
+                - generic [ref=f18e25]: Internal name
+              - listitem [ref=f18e26]:
+                - generic [ref=f18e27]: http://0177.0.0.1
+                - generic [ref=f18e28]: Loopback
+              - listitem [ref=f18e29]:
+                - generic [ref=f18e30]: http://169.254.169.254
+                - generic [ref=f18e31]: Metadata range
+              - listitem [ref=f18e32]:
+                - generic [ref=f18e33]: http://[::ffff:10.0.0.1]
+                - generic [ref=f18e34]: Private
+              - listitem [ref=f18e35]:
+                - generic [ref=f18e36]: https://example.org:22
+                - generic [ref=f18e37]: Port
+              - listitem [ref=f18e38]:
+                - generic [ref=f18e39]: https://example.org
+                - generic [ref=f18e40]: Allowed
+          - generic [ref=f18e41]:
+            - paragraph [ref=f18e42]: What the API sends back
+            - code [ref=f18e44]: "POST /api/scan {\"url\": \"http://169.254.169.254/\"} 422 {\"code\": \"blocked-address\", \"error\": \"That address is a link-local address, where cloud metadata services live, so it is refused.\"}"
+        - generic [ref=f18e45]:
+          - heading "Only public web addresses" [level=3] [ref=f18e46]
+          - paragraph [ref=f18e47]:
+            - text: Only
+            - code [ref=f18e48]: http
+            - text: and
+            - code [ref=f18e49]: https
+            - text: ", only ports 80 and 443, and no"
+            - code [ref=f18e50]: user:password@
+            - text: in the address. Backslashes, spaces and control characters are refused before parsing, because they are how parser-confusion tricks start.
+        - generic [ref=f18e51]:
+          - heading "Odd spellings of an address are caught" [level=3] [ref=f18e52]
+          - paragraph [ref=f18e53]:
+            - text: The address is parsed by the same standard URL parser browsers use, which rewrites
+            - code [ref=f18e54]: "2130706433"
+            - text: ","
+            - code [ref=f18e55]: 0x7f.1
+            - text: ","
+            - code [ref=f18e56]: 0177.0.0.1
+            - text: and
+            - code [ref=f18e57]: "127.1"
+            - text: to
+            - code [ref=f18e58]: 127.0.0.1
+            - text: before we look at it. Then it is refused.
+        - generic [ref=f18e59]:
+          - heading "Every address a name points to is checked" [level=3] [ref=f18e60]
+          - paragraph [ref=f18e61]:
+            - text: Names are looked up over DNS-over-HTTPS first. If any answer is private, loopback, link-local, shared carrier space, multicast, reserved or documentation space, or a metadata address like
+            - code [ref=f18e62]: 169.254.169.254
+            - text: ", the scan stops. IPv6 forms that carry an IPv4 address inside ("
+            - code [ref=f18e63]: "::ffff:"
+            - text: ", NAT64, 6to4, Teredo) are unwrapped and checked too."
+        - generic [ref=f18e64]:
+          - heading "Internal names are refused, even as aliases" [level=3] [ref=f18e65]
+          - paragraph [ref=f18e66]:
+            - code [ref=f18e67]: localhost
+            - text: ", single-word names,"
+            - code [ref=f18e68]: .local
+            - text: ","
+            - code [ref=f18e69]: .internal
+            - text: ","
+            - code [ref=f18e70]: .lan
+            - text: ","
+            - code [ref=f18e71]: .home.arpa
+            - text: ","
+            - code [ref=f18e72]: metadata.google.internal
+            - text: and similar are refused, including when a public name is only a CNAME alias for one.
+        - generic [ref=f18e73]:
+          - heading "Redirects are followed by hand" [level=3] [ref=f18e74]
+          - paragraph [ref=f18e75]:
+            - text: The scanner never lets the runtime follow redirects. It reads each
+            - code [ref=f18e76]: Location
+            - text: ", runs every check above on the new address, and gives up after 5 redirects."
+        - generic [ref=f18e77]:
+          - heading "Hard limits on time and size" [level=3] [ref=f18e78]
+          - paragraph [ref=f18e79]: One 8 second deadline covers the whole chain. At most 256 KB of the page is read, only to find a CSP set in a meta tag, then the connection is dropped.
+        - generic [ref=f18e80]:
+          - heading "It can’t be borrowed" [level=3] [ref=f18e81]
+          - paragraph [ref=f18e82]:
+            - text: The API only answers this site’s own pages (it checks
+            - code [ref=f18e83]: Origin
+            - text: and
+            - code [ref=f18e84]: Sec-Fetch-Site
+            - text: ), allows 10 scans a minute per visitor address, and takes POST with a small JSON body only.
+        - generic [ref=f18e85]:
+          - heading "Secrets don’t leave the server" [level=3] [ref=f18e86]
+          - paragraph [ref=f18e87]: Cookie values are stripped before results are sent back; you see each cookie’s name and flags only. Header values are shown as text, never as markup.
+        - generic [ref=f18e88]:
+          - heading "The one gap, and what closes it" [level=3] [ref=f18e89]
+          - paragraph [ref=f18e90]:
+            - text: A Worker can’t pin its connection to the address we checked; it looks the name up again when it connects. A site that swaps its DNS answer in between (DNS rebinding) could slip past our check. Cloudflare’s
+            - code [ref=f18e91]: global_fetch_strictly_public
+            - text: setting, which this Worker turns on, makes the runtime itself refuse private destinations, so the second lookup is checked too.
+    - region [ref=f18e92]:
+      - heading "What each header is worth" [level=2] [ref=f18e93]
+      - generic [ref=f18e94]:
+        - paragraph [ref=f18e96]: The grade starts at 100. Each check can lose up to its weight, and the result page lists every point lost. Weights follow how much harm each header prevents, not how common it is.
+        - list [ref=f18e97]:
+          - listitem [ref=f18e98]:
+            - generic [ref=f18e99]:
+              - generic [ref=f18e100]: Content-Security-Policy
+              - generic [ref=f18e101]:
+                - text: "Stops injected scripts running. Graded directive by directive:"
+                - code [ref=f18e102]: "'unsafe-inline'"
+                - text: ","
+                - code [ref=f18e103]: "'unsafe-eval'"
+                - text: ", wildcards, missing"
+                - code [ref=f18e104]: object-src
+                - text: and
+                - code [ref=f18e105]: base-uri
+                - text: ", report-only. Nonces, hashes and"
+                - code [ref=f18e106]: "'strict-dynamic'"
+                - text: are recognised.
+            - generic [ref=f18e107]: "25"
+          - listitem [ref=f18e108]:
+            - generic [ref=f18e109]:
+              - generic [ref=f18e110]: Strict-Transport-Security
+              - generic [ref=f18e111]:
+                - text: Makes the browser use https every time, so a network attacker can’t downgrade the visit. Six months is the floor, a year with
+                - code [ref=f18e112]: includeSubDomains
+                - text: is full marks.
+            - generic [ref=f18e113]: "15"
+          - listitem [ref=f18e114]:
+            - generic [ref=f18e115]:
+              - generic [ref=f18e116]: HTTPS redirect
+              - generic [ref=f18e117]: Plain http must send visitors to https, or nothing protects someone who types the bare name.
+            - generic [ref=f18e118]: "10"
+          - listitem [ref=f18e119]:
+            - generic [ref=f18e120]:
+              - generic [ref=f18e121]: Framing
+              - generic [ref=f18e122]:
+                - text: CSP
+                - code [ref=f18e123]: frame-ancestors
+                - text: or
+                - code [ref=f18e124]: X-Frame-Options
+                - text: "stop clickjacking: your page loaded invisibly inside someone else’s."
+            - generic [ref=f18e125]: "10"
+          - listitem [ref=f18e126]:
+            - generic [ref=f18e127]:
+              - generic [ref=f18e128]: Cookie flags
+              - generic [ref=f18e129]:
+                - code [ref=f18e130]: Secure
+                - text: keeps cookies off http,
+                - code [ref=f18e131]: HttpOnly
+                - text: hides login cookies from scripts,
+                - code [ref=f18e132]: SameSite
+                - text: stops them riding along on forged requests.
+            - generic [ref=f18e133]: "10"
+          - listitem [ref=f18e134]:
+            - generic [ref=f18e135]:
+              - generic [ref=f18e136]: X-Content-Type-Options
+              - generic [ref=f18e137]:
+                - code [ref=f18e138]: nosniff
+                - text: stops the browser guessing file types, so an upload can’t be run as a script.
+            - generic [ref=f18e139]: "5"
+          - listitem [ref=f18e140]:
+            - generic [ref=f18e141]:
+              - generic [ref=f18e142]: Referrer-Policy
+              - generic [ref=f18e143]: Keeps full addresses, which can carry tokens and search terms, from going to every site you link to.
+            - generic [ref=f18e144]: "5"
+          - listitem [ref=f18e145]:
+            - generic [ref=f18e146]:
+              - generic [ref=f18e147]: Permissions-Policy
+              - generic [ref=f18e148]: Switches off the camera, microphone, location and other features the site never uses, for embeds too.
+            - generic [ref=f18e149]: "5"
+          - listitem [ref=f18e150]:
+            - generic [ref=f18e151]:
+              - generic [ref=f18e152]: Cross-Origin-Opener-Policy
+              - generic [ref=f18e153]: Cuts the link between your window and pages it opens, which blocks cross-window attacks and Spectre-style leaks.
+            - generic [ref=f18e154]: "5"
+          - listitem [ref=f18e155]:
+            - generic [ref=f18e156]:
+              - generic [ref=f18e157]: Server and version leaks
+              - generic [ref=f18e158]:
+                - code [ref=f18e159]: "Server: nginx/1.18.0"
+                - text: or
+                - code [ref=f18e160]: X-Powered-By
+                - text: tell an attacker which known bugs to try first.
+            - generic [ref=f18e161]: "5"
+          - listitem [ref=f18e162]:
+            - generic [ref=f18e163]:
+              - generic [ref=f18e164]: Cross-Origin-Resource-Policy
+              - generic [ref=f18e165]: Stops other sites pulling your responses into their pages.
+            - generic [ref=f18e166]: "3"
+          - listitem [ref=f18e167]:
+            - generic [ref=f18e168]:
+              - generic [ref=f18e169]: Cross-Origin-Embedder-Policy
+              - generic [ref=f18e170]: With COOP, gives full cross-origin isolation. Worth little unless the page needs it, so it costs little.
+            - generic [ref=f18e171]: "2"
+          - listitem [ref=f18e172]:
+            - generic [ref=f18e173]:
+              - generic [ref=f18e174]: Total
+              - generic [ref=f18e175]:
+                - text: Obsolete
+                - code [ref=f18e176]: X-XSS-Protection
+                - text: is flagged but costs nothing.
+            - generic [ref=f18e177]: "100"
+        - list "Grade bands" [ref=f18e178]:
+          - listitem [ref=f18e179]:
+            - text: A+
+            - generic [ref=f18e180]: 95 and up
+          - listitem [ref=f18e181]:
+            - text: A
+            - generic [ref=f18e182]: 85 to 94
+          - listitem [ref=f18e183]:
+            - text: B
+            - generic [ref=f18e184]: 70 to 84
+          - listitem [ref=f18e185]:
+            - text: C
+            - generic [ref=f18e186]: 55 to 69
+          - listitem [ref=f18e187]:
+            - text: D
+            - generic [ref=f18e188]: 40 to 54
+          - listitem [ref=f18e189]:
+            - text: F
+            - generic [ref=f18e190]: Under 40
+    - region [ref=f18e191]:
+      - heading "How the email checks work" [level=2] [ref=f18e192]
+      - generic [ref=f18e193]:
+        - generic [ref=f18e194]:
+          - generic [ref=f18e195]:
+            - paragraph [ref=f18e196]: The records we read
+            - code [ref=f18e198]: example.org. TXT "v=spf1 include:_spf.google.com -all" _dmarc.example.org. TXT "v=DMARC1; p=reject; rua=mailto:dmarc@example.org" google._domainkey.example.org. TXT "v=DKIM1; k=rsa; p=MIIBIjANBg…"
+          - generic [ref=f18e199]:
+            - paragraph [ref=f18e200]: The line a phishing check starts from
+            - list [ref=f18e201]:
+              - listitem [ref=f18e202]:
+                - generic [ref=f18e203]: spf=pass smtp.mailfrom=mailer-247.example
+                - generic [ref=f18e204]: Pass
+              - listitem [ref=f18e205]:
+                - generic [ref=f18e206]: dkim=pass header.d=mailer-247.example
+                - generic [ref=f18e207]: Pass
+              - listitem [ref=f18e208]:
+                - generic [ref=f18e209]: dmarc=fail header.from=northfield-bank.example
+                - generic [ref=f18e210]: Fail
+            - paragraph [ref=f18e211]: Both checks pass for the sender’s own domain, yet DMARC fails, because neither belongs to the bank named in From.
+        - generic [ref=f18e212]:
+          - heading "SPF" [level=3] [ref=f18e213]
+          - paragraph [ref=f18e214]:
+            - text: The TXT record listing the servers allowed to send for a domain. We check there is exactly one, how it ends (
+            - code [ref=f18e215]: "-all"
+            - text: or
+            - code [ref=f18e216]: ~all
+            - text: good,
+            - code [ref=f18e217]: "?all"
+            - text: and
+            - code [ref=f18e218]: +all
+            - text: useless), that
+            - code [ref=f18e219]: ptr
+            - text: isn’t used, and count DNS lookups through every
+            - code [ref=f18e220]: "include:"
+            - text: against the limit of 10.
+        - generic [ref=f18e221]:
+          - heading "DMARC" [level=3] [ref=f18e222]
+          - paragraph [ref=f18e223]:
+            - text: The record at
+            - code [ref=f18e224]: _dmarc.
+            - text: that tells receivers what to do with mail failing SPF and DKIM.
+            - code [ref=f18e225]: p=none
+            - text: only reports;
+            - code [ref=f18e226]: quarantine
+            - text: and
+            - code [ref=f18e227]: reject
+            - text: protect. We also flag
+            - code [ref=f18e228]: pct
+            - text: under 100, a weaker
+            - code [ref=f18e229]: sp
+            - text: for subdomains, and missing reports.
+        - generic [ref=f18e230]:
+          - heading "DKIM" [level=3] [ref=f18e231]
+          - paragraph [ref=f18e232]: "Keys live under a private selector name, so they can’t be listed. We try 33 selectors common providers use and grade the key size: 2048-bit RSA is the current advice."
+        - generic [ref=f18e233]:
+          - heading "Pasted headers stay in your browser" [level=3] [ref=f18e234]
+          - paragraph [ref=f18e235]: The phishing check is read by this page’s own script. It is never uploaded. Domain checks send only the name, straight from your browser to a public DNS-over-HTTPS resolver (1.1.1.1, then Google’s as a fallback).
+    - region [ref=f18e236]:
+      - heading "Sources" [level=2] [ref=f18e237]
+      - list [ref=f18e239]:
+        - listitem [ref=f18e240]:
+          - link "OWASP SSRF Prevention Cheat Sheet" [ref=f18e242] [cursor=pointer]:
+            - /url: https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html
+          - generic [ref=f18e243]: Allow-list schemes and ports, resolve and check every address, re-check redirects.
+        - listitem [ref=f18e244]:
+          - link "OWASP HTTP Headers Cheat Sheet" [ref=f18e246] [cursor=pointer]:
+            - /url: https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
+          - generic [ref=f18e247]: Recommended values for every header graded here, and turning X-XSS-Protection off.
+        - listitem [ref=f18e248]:
+          - link "OWASP Secure Headers Project" [ref=f18e250] [cursor=pointer]:
+            - /url: https://owasp.org/www-project-secure-headers/
+          - generic [ref=f18e251]: Which headers to send and which to remove.
+        - listitem [ref=f18e252]:
+          - link "W3C Content Security Policy Level 3" [ref=f18e254] [cursor=pointer]:
+            - /url: https://www.w3.org/TR/CSP3/
+          - generic [ref=f18e255]: Directive fallback, nonces, hashes, 'strict-dynamic', multiple policies, meta limits.
+        - listitem [ref=f18e256]:
+          - 'link "web.dev: Mitigate XSS with a strict CSP" [ref=f18e258] [cursor=pointer]':
+            - /url: https://web.dev/articles/strict-csp
+          - generic [ref=f18e259]: Why nonce and hash policies beat allowlists.
+        - listitem [ref=f18e260]:
+          - 'link "MDN: HTTP headers reference" [ref=f18e262] [cursor=pointer]':
+            - /url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers
+          - generic [ref=f18e263]: Behaviour and browser support for each header, including obsolete X-Frame-Options ALLOW-FROM.
+        - listitem [ref=f18e264]:
+          - 'link "MDN: Set-Cookie" [ref=f18e266] [cursor=pointer]':
+            - /url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie
+          - generic [ref=f18e267]: Secure, HttpOnly, SameSite and the __Host- prefix.
+        - listitem [ref=f18e268]:
+          - 'link "RFC 6797: HTTP Strict Transport Security" [ref=f18e270] [cursor=pointer]':
+            - /url: https://www.rfc-editor.org/rfc/rfc6797
+          - generic [ref=f18e271]: max-age and includeSubDomains.
+        - listitem [ref=f18e272]:
+          - link "HSTS preload list" [ref=f18e274] [cursor=pointer]:
+            - /url: https://hstspreload.org/
+          - generic [ref=f18e275]: A year of max-age and includeSubDomains to be preloaded.
+        - listitem [ref=f18e276]:
+          - 'link "RFC 6890: Special-purpose IP address registries" [ref=f18e278] [cursor=pointer]':
+            - /url: https://www.rfc-editor.org/rfc/rfc6890
+          - generic [ref=f18e279]: The private and reserved ranges the scanner refuses.
+        - listitem [ref=f18e280]:
+          - generic [ref=f18e281]:
+            - link "RFC 6052" [ref=f18e282] [cursor=pointer]:
+              - /url: https://www.rfc-editor.org/rfc/rfc6052
+            - text: ","
+            - link "RFC 3056" [ref=f18e283] [cursor=pointer]:
+              - /url: https://www.rfc-editor.org/rfc/rfc3056
+            - text: ","
+            - link "RFC 4380" [ref=f18e284] [cursor=pointer]:
+              - /url: https://www.rfc-editor.org/rfc/rfc4380
+          - generic [ref=f18e285]: "NAT64, 6to4 and Teredo: IPv6 forms that carry an IPv4 address."
+        - listitem [ref=f18e286]:
+          - link "Cloudflare Workers compatibility flags" [ref=f18e288] [cursor=pointer]:
+            - /url: https://developers.cloudflare.com/workers/configuration/compatibility-flags/
+          - generic [ref=f18e289]: global_fetch_strictly_public.
+        - listitem [ref=f18e290]:
+          - link "Cloudflare Workers rate limiting" [ref=f18e292] [cursor=pointer]:
+            - /url: https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
+          - generic [ref=f18e293]: The per-visitor scan limit.
+        - listitem [ref=f18e294]:
+          - 'link "RFC 7208: SPF" [ref=f18e296] [cursor=pointer]':
+            - /url: https://www.rfc-editor.org/rfc/rfc7208
+          - generic [ref=f18e297]: Record syntax, the 10-lookup limit, ptr deprecated.
+        - listitem [ref=f18e298]:
+          - 'link "RFC 7489: DMARC" [ref=f18e300] [cursor=pointer]':
+            - /url: https://www.rfc-editor.org/rfc/rfc7489
+          - generic [ref=f18e301]: p, sp, pct, rua and alignment.
+        - listitem [ref=f18e302]:
+          - generic [ref=f18e303]:
+            - 'link "RFC 6376: DKIM" [ref=f18e304] [cursor=pointer]':
+              - /url: https://www.rfc-editor.org/rfc/rfc6376
+            - text: and
+            - link "RFC 8301" [ref=f18e305] [cursor=pointer]:
+              - /url: https://www.rfc-editor.org/rfc/rfc8301
+          - generic [ref=f18e306]: Signatures and selectors; RFC 8301 says signers should use 2048-bit keys.
+        - listitem [ref=f18e307]:
+          - 'link "RFC 8601: Authentication-Results" [ref=f18e309] [cursor=pointer]':
+            - /url: https://www.rfc-editor.org/rfc/rfc8601
+          - generic [ref=f18e310]: How receivers record SPF, DKIM and DMARC results.
+        - listitem [ref=f18e311]:
+          - generic [ref=f18e312]:
+            - link "RFC 5321" [ref=f18e313] [cursor=pointer]:
+              - /url: https://www.rfc-editor.org/rfc/rfc5321
+            - text: and
+            - link "RFC 5322" [ref=f18e314] [cursor=pointer]:
+              - /url: https://www.rfc-editor.org/rfc/rfc5322
+          - generic [ref=f18e315]: Received lines, Return-Path and the message header format.
+  - contentinfo [ref=f18e316]:
+    - generic [ref=f18e317]:
+      - paragraph [ref=f18e318]: Most of these fixes are one line in one file.
+      - paragraph [ref=f18e319]: Free to use. No accounts, no tracking, scans not stored.
+    - navigation "Footer" [ref=f18e320]:
+      - link "Scan a website" [ref=f18e321] [cursor=pointer]:
+        - /url: /#scan
+      - link "Check email records" [ref=f18e322] [cursor=pointer]:
+        - /url: /#email
+      - link "Read email headers" [ref=f18e323] [cursor=pointer]:
+        - /url: /#phish
+      - link "How it works" [ref=f18e324] [cursor=pointer]:
+        - /url: /how.html
+    - generic [ref=f18e325]:
+      - paragraph [ref=f18e326]: Every rule comes from MDN, OWASP or an RFC.
+      - link "See the sources" [ref=f18e327] [cursor=pointer]:
+        - /url: "#sources"
+    - generic [ref=f18e329]: Header Audit
+    - link "Scan a site" [ref=f18e330] [cursor=pointer]:
+      - /url: /#scan

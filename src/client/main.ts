@@ -11,6 +11,8 @@ import type { ScanError, ScanFacts } from "../shared/types";
 document.documentElement.classList.add("js");
 
 const WORD: Record<Level, string> = { pass: "Good", warn: "Weak", fail: "Fix", info: "Note" };
+/** The phishing check grades someone else's email, so its words warn rather than ask for a fix. */
+const SIGNAL_WORD: Record<Level, string> = { pass: "Good", warn: "Odd", fail: "Danger", info: "Note" };
 const band = (letter: string): Level => (letter.startsWith("A") ? "pass" : letter === "B" || letter === "C" ? "warn" : "fail");
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const host = (u: string) => {
@@ -275,6 +277,11 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
       facts.hops.map((hop) =>
         h("li", {}, h("span", { class: "u" }, hop.url), h("span", { class: "s" }, String(hop.status)), h("span", { class: "a" }, `Checked ${hop.address}: public${hop.location ? `, sent on to ${host(new URL(hop.location, hop.url).toString())}` : ""}`)),
       ),
+    ),
+    h("p", { class: "route-also" }, "Also checked"),
+    h(
+      "ol",
+      { class: "hops" },
       h(
         "li",
         {},
@@ -309,8 +316,8 @@ function renderFailure(out: HTMLElement, title: string, text: string): void {
 }
 
 const ERROR_TITLE: Partial<Record<ScanError["code"], string>> = {
-  "blocked-address": "That address is refused",
-  "blocked-host": "That name is refused",
+  "blocked-address": "Private or reserved address",
+  "blocked-host": "Internal or reserved name",
   "bad-scheme": "Only web addresses",
   "bad-port": "Only the standard ports",
   credentials: "No passwords in addresses",
@@ -524,7 +531,7 @@ function renderPhish(r: PhishReport, sample: boolean): void {
     h(
       "ul",
       { class: "signals" },
-      r.signals.map((s) => h("li", {}, h("span", { class: "chip", "data-level": s.level }, WORD[s.level]), h("div", {}, h("b", {}, s.title), h("p", {}, s.text)))),
+      r.signals.map((s) => h("li", {}, h("span", { class: "chip", "data-level": s.level }, SIGNAL_WORD[s.level]), h("div", {}, h("b", {}, s.title), h("p", {}, s.text)))),
     ),
   );
 
@@ -547,6 +554,7 @@ function selectTab(which: "web" | "mail", focus = false): void {
   ($("#mail-form") as HTMLFormElement).hidden = web;
   $("#panel-web").hidden = !web;
   $("#panel-mail").hidden = web;
+  document.body.dataset.tab = which;
   if (focus) (web ? $("#tab-web") : $("#tab-mail")).focus();
 }
 
