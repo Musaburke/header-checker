@@ -205,7 +205,7 @@ Add-Padding: true</code></pre>
       </div>
       <div class="defence gap" data-in>
         <h3>Not logged, stored or sent anywhere else</h3>
-        <p>The password and its full hash stay in this page’s memory. They never go in the address bar, browser storage, our server or a log, and the field is cleared when you leave the tab. The page’s Content-Security-Policy allows connections only to this site, the two DNS resolvers and <code>api.pwnedpasswords.com</code>.</p>
+        <p>The password and its full hash stay in this page’s memory, and on a real check the hash is shown masked, apart from the 5 characters that were sent. They never go in the address bar, browser storage, our server or a log, and the field is cleared when you leave the tab. The page’s Content-Security-Policy allows connections only to this site, the two DNS resolvers and <code>api.pwnedpasswords.com</code>.</p>
       </div>
     </div>
   </section>
@@ -232,7 +232,7 @@ Add-Padding: true</code></pre>
         <li><div><a href="https://www.rfc-editor.org/rfc/rfc6376">RFC 6376: DKIM</a> and <a href="https://www.rfc-editor.org/rfc/rfc8301">RFC 8301</a></div><span>Signatures and selectors; RFC 8301 says signers should use 2048-bit keys.</span></li>
         <li><div><a href="https://www.rfc-editor.org/rfc/rfc8601">RFC 8601: Authentication-Results</a></div><span>How receivers record SPF, DKIM and DMARC results.</span></li>
         <li><div><a href="https://www.rfc-editor.org/rfc/rfc5321">RFC 5321</a> and <a href="https://www.rfc-editor.org/rfc/rfc5322">RFC 5322</a></div><span>Received lines, Return-Path and the message header format.</span></li>
-        <li><div><a href="https://haveibeenpwned.com/API/v3#PwnedPasswords">Have I Been Pwned API: Pwned Passwords</a></div><span>The range endpoint, the 5-character SHA-1 prefix, and Add-Padding giving 800 to 1,000 results.</span></li>
+        <li><div><a href="https://haveibeenpwned.com/API/v3#PwnedPasswords">Have I Been Pwned API: Pwned Passwords</a></div><span>The range endpoint, the 5-character SHA-1 prefix, and Add-Padding, which adds zero-count lines so the reply’s size doesn’t give the prefix away.</span></li>
         <li><div><a href="https://www.troyhunt.com/understanding-have-i-been-pwneds-use-of-sha-1-and-k-anonymity/">Troy Hunt: SHA-1 and k-anonymity in Have I Been Pwned</a></div><span>Why SHA-1 is used as a lookup key, and the 1,048,576 possible prefixes.</span></li>
         <li><div><a href="https://www.troyhunt.com/enhancing-pwned-passwords-privacy-with-padding/">Troy Hunt: Enhancing Pwned Passwords privacy with padding</a></div><span>Why reply size could reveal the prefix, and how padding stops it.</span></li>
         <li><div><a href="https://blog.cloudflare.com/validating-leaked-passwords-with-k-anonymity/">Cloudflare: Validating leaked passwords with k-anonymity</a></div><span>The design of the range search.</span></li>
@@ -257,7 +257,7 @@ Add-Padding: true</code></pre>
     <a href="/how.html">How it works</a>
   </nav>
   <div class="tile foot-sources">
-    <p>Every rule is sourced: MDN, OWASP, NIST, the NCSC and the RFCs.</p>
+    <p>Every rule is sourced: MDN, OWASP, NIST, the NCSC, the RFCs and Have I Been Pwned.</p>
     <a href="#sources">See the sources</a>
   </div>
   <div class="tile foot-mark" aria-hidden="true"><span>Header Audit</span></div>

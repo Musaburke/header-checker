@@ -586,9 +586,11 @@ function hashCells(r: PwnedResult, example: boolean): HTMLElement {
     h("p", { class: "pw-arrow" }, "SHA-1 gives 40 characters"),
     h(
       "p",
-      { class: "pw-hash", "aria-label": `SHA-1 hash: first five characters ${r.prefix}, then 35 more` },
+      { class: "pw-hash", "aria-label": `SHA-1 hash: first five characters ${r.prefix}, then 35 more${example ? "" : ", hidden"}` },
       h("code", { class: "pw-pre" }, r.prefix),
-      groups.map((g) => h("code", { class: "pw-suf" }, g)),
+      // A real check masks the 35 characters that stay here: an unsalted SHA-1 of a leaked password is
+      // easy to reverse, so a screenshot or a glance over the shoulder must not show it.
+      groups.map((g) => h("code", { class: "pw-suf" }, example ? g : "•••••")),
     ),
   );
 }
@@ -610,7 +612,7 @@ function renderPass(r: PwnedResult, example: boolean): void {
       "div",
       {},
       h("p", { class: "grade-score" }, found ? `${r.count === 1 ? "time" : "times"} in breach data` : "times in breach data"),
-      h("p", { class: "pw-advice" }, found ? "Stop using it, everywhere it’s used." : "Not in the data. That alone doesn’t make it strong."),
+      h("p", { class: "pw-advice" }, found ? "Stop using it, everywhere it’s used." : "That alone doesn’t make it strong."),
     ),
   );
 
@@ -625,7 +627,7 @@ function renderPass(r: PwnedResult, example: boolean): void {
       { class: "ledger" },
       left("The password", null, false),
       left("Its full SHA-1 hash", null, false),
-      left("The last 35 characters ", r.suffix.slice(0, 6) + "…", false),
+      left("The other 35 characters ", example ? r.suffix.slice(0, 6) + "…" : null, false),
       left("The first 5 characters ", r.prefix, true),
       left("A request for padding ", "Add-Padding: true", true),
     ),
@@ -659,18 +661,21 @@ function renderPass(r: PwnedResult, example: boolean): void {
     h("p", {}, `${num.format(r.real)} known passwords share this prefix, so it can’t say which one you typed. Padding keeps every reply about the same size.`),
   );
 
-  const rows = r.window.map((w) =>
+  // The example shows the rows around its match. A real check shows the reply's first rows and a masked
+  // row for yours, so nothing on screen narrows down which line was yours.
+  const shown = example || !r.head ? r.window : [...r.head, { suffix: r.suffix, count: r.count, mine: true }];
+  const rows = shown.map((w) =>
     h(
       "li",
       { class: w.mine ? (w.count ? "mine hit" : "mine miss") : "" },
-      h("code", {}, w.suffix),
-      h("b", {}, w.mine && !w.count ? "Yours: not here" : num.format(w.count)),
+      h("code", {}, w.mine && !example ? "Yours: " + "•".repeat(12) : w.suffix),
+      h("b", {}, w.mine && !w.count ? "Not in the reply" : w.mine && !example ? "Found" : num.format(w.count)),
     ),
   );
   const step3 = h(
     "li",
     { class: "pw-step pw-step-3" },
-    h("div", { class: "stage-tile", "data-band": found ? "fail" : "pass", "data-ui": true }, h("ul", { class: "pw-list", "aria-label": "Suffixes near yours in the reply" }, rows)),
+    h("div", { class: "stage-tile", "data-band": found ? "fail" : "pass", "data-ui": true }, h("ul", { class: "pw-list", "aria-label": example ? "Suffixes near yours in the reply" : "The first lines of the reply, and yours" }, rows)),
     h("h3", {}, "Matched on this page"),
     h("p", {}, found ? `Your last 35 characters were in the reply, seen ${times(r.count)}. Only this page knows which line was yours.` : `${num.format(r.returned)} lines came back and none matched yours. Only this page knows that.`),
   );
@@ -732,12 +737,9 @@ async function checkPass(): Promise<void> {
     if ((e as Error).name === "AbortError" && passBusy.signal.aborted) return;
     $("#pass-heading").textContent = "Not checked";
     const timedOut = (e as Error).name === "TimeoutError";
-    $("#pass-sub").textContent = "Your password itself never left this page.";
-    renderFailure(
-      $("#pass-out"),
-      timedOut ? "Have I Been Pwned took too long" : "The check didn’t work",
-      e instanceof TypeError ? "We couldn’t reach Have I Been Pwned. Check your connection and try again." : e instanceof Error ? e.message : "Try again in a moment.",
-    );
+    $("#pass-sub").textContent = "";
+    const why = e instanceof TypeError ? "Check your connection and try again." : e instanceof Error ? e.message : "Try again in a moment.";
+    renderFailure($("#pass-out"), timedOut ? "Have I Been Pwned took too long" : "Couldn’t reach Have I Been Pwned", `${why} Your password itself never left this page.`);
   } finally {
     panel.classList.remove("busy");
     panel.removeAttribute("aria-busy");

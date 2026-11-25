@@ -112,3 +112,11 @@ describe("checkPassword", () => {
     expect(fetchRange).not.toHaveBeenCalled();
   });
 });
+
+describe("head (what a real check shows)", () => {
+  it("never includes your own suffix", async () => {
+    const r = await checkPassword("password", async () => "1E4C9B93F3F0682250B6CF8331B7EE68FD8:52373976\n0018A45C4D1DEF81644B54AB7F969B88D65:1\n00D4F6E8FA6EECAD2A3AA415EEC418D38EC:2");
+    expect(r.head!.map((x) => x.suffix)).not.toContain(r.suffix);
+    expect(r.head!.length).toBe(2);
+  });
+});

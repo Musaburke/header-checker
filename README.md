@@ -9,7 +9,7 @@ npm install
 npm run dev        # builds the client, then wrangler dev on http://localhost:8791
 ```
 
-Checks (type check, 272 unit tests, build):
+Checks (type check, 273 unit tests, build):
 
 ```sh
 npm run check

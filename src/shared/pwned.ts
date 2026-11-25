@@ -35,6 +35,9 @@ export interface PwnedResult {
   padding: number;
   /** Real suffixes around where yours sits, sorted. When absent, a placeholder row marks the spot. */
   window: WindowRow[];
+  /** The first real lines of the reply, never including yours. Real checks show these instead of the
+   *  window, because rows next to yours (or yours with its count) would let a screenshot identify the hash. */
+  head?: WindowRow[];
   checkedAt: string;
 }
 
@@ -105,6 +108,7 @@ export async function checkPassword(password: string, fetchRange: (prefix: strin
     real: entries.length,
     padding,
     window: windowAround(entries, suffix),
+    head: entries.filter((e) => e.suffix !== suffix).slice(0, WINDOW - 1).map((e) => ({ suffix: e.suffix, count: e.count, mine: false })),
     checkedAt: new Date().toISOString(),
   };
 }
