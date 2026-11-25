@@ -39,7 +39,8 @@ export function parseTarget(raw: unknown): URL {
   if (s.length > MAX_INPUT_LENGTH) throw new GuardError("bad-input", "That address is too long.");
   // Control characters and backslashes are how parser-confusion tricks start. Refuse them.
   if (/[\u0000-\u001f\u007f\\\s]/.test(s)) throw new GuardError("bad-input", "That address has characters a URL can't contain.");
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s;
+  // "example.org:8080" has no scheme; "mailto:x" and "javascript:x" do, and are refused below.
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s) && !/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(s)) s = "https://" + s;
   let url: URL;
   try {
     url = new URL(s);

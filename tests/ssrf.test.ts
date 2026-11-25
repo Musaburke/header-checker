@@ -229,3 +229,35 @@ describe("API origin check", () => {
     expect(sameOrigin(req({}))).toBe(false);
   });
 });
+
+describe("bare host with a port", () => {
+  it("treats host:port as a host, then refuses the port", () => {
+    expect(code(() => parseTarget("example.com:8080"))).toBe("bad-port");
+    expect(code(() => parseTarget("localhost:3000"))).toBe("bad-port");
+    expect(code(() => parseTarget("example.com:443"))).toBe("ok");
+    expect(code(() => parseTarget("mailto:a@example.com"))).toBe("bad-scheme");
+    expect(code(() => parseTarget("javascript:alert(1)"))).toBe("bad-scheme");
+  });
+});
+
+describe("DoH fallback", () => {
+  it("tries the next resolver when one fails", async () => {
+    const { dohResolver } = await import("../src/server/ssrf");
+    const seen: string[] = [];
+    const fake = (async (u: string) => {
+      seen.push(new URL(u).host);
+      if (u.startsWith("https://bad.example")) throw new Error("reset");
+      return new Response(JSON.stringify({ Status: 0, Answer: u.includes("type=A&") || u.endsWith("type=A") ? [{ type: 1, data: "93.184.215.14" }] : [] }));
+    }) as unknown as typeof fetch;
+    const r = dohResolver(fake, ["https://bad.example/dns-query", "https://good.example/resolve"]);
+    expect(await r("example.org", new AbortController().signal)).toEqual(["93.184.215.14"]);
+    expect(seen).toContain("bad.example");
+  });
+
+  it("fails closed when every resolver fails", async () => {
+    const { dohResolver } = await import("../src/server/ssrf");
+    const fake = (async () => new Response("no", { status: 500 })) as unknown as typeof fetch;
+    const r = dohResolver(fake, ["https://a.example/dns-query"]);
+    expect(await asyncCode(r("example.org", new AbortController().signal))).toBe("dns-failed");
+  });
+});

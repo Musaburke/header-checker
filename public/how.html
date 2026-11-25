@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Header Audit works</title>
+<meta name="description" content="How Header Audit stops its scanner being turned on private networks, why each security header matters, how the grade adds up, and the sources behind every rule.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#18191b">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/switzer-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body data-page="how">
+<a class="skip" href="#ssrf">Skip to the content</a>
+<div class="topbar" aria-hidden="true"></div>
+<header class="nav">
+  <a class="wordmark" href="/">Header Audit</a>
+  <nav aria-label="Main">
+    <a href="/#scan">Website</a>
+    <a href="/#email">Email</a>
+    <a href="/how.html" aria-current="page">How it works</a>
+  </nav>
+</header>
+
+<main>
+  <section class="page-head" aria-labelledby="title">
+    <div class="tile" data-in>
+      <h1 id="title">How Header Audit works</h1>
+      <p>A scanner that fetches any address you give it is a gift to attackers. Here is how this one refuses, and why each header it grades matters.</p>
+    </div>
+  </section>
+
+  <section class="chapter" id="ssrf" aria-labelledby="ssrf-heading">
+    <h2 id="ssrf-heading">The scanner can’t be pointed inward</h2>
+    <div class="chapter-body">
+      <div class="prose" data-in>
+        <p>When our server fetches a site for you, it does so from inside Cloudflare’s network. If it fetched anything it was given, someone could ask it for a private address, a cloud metadata service that hands out keys, or an admin page that trusts internal traffic. That attack is server-side request forgery (SSRF). Every request the scanner makes passes these checks, in this order.</p>
+      </div>
+      <div class="defence" data-in>
+        <h3>Only public web addresses</h3>
+        <p>Only <code>http</code> and <code>https</code>, only ports 80 and 443, and no <code>user:password@</code> in the address. Backslashes, spaces and control characters are refused before parsing, because they are how parser-confusion tricks start.</p>
+      </div>
+      <div class="defence" data-in>
+        <h3>Odd spellings of an address are caught</h3>
+        <p>The address is parsed by the same standard URL parser browsers use, which rewrites <code>2130706433</code>, <code>0x7f.1</code>, <code>0177.0.0.1</code> and <code>127.1</code> to <code>127.0.0.1</code> before we look at it. Then it is refused.</p>
+      </div>
+      <div class="defence" data-in>
+        <h3>Every address a name points to is checked</h3>
+        <p>Names are looked up over DNS-over-HTTPS first. If any answer is private, loopback, link-local, shared carrier space, multicast, reserved or documentation space, or a metadata address like <code>169.254.169.254</code>, the scan stops. IPv6 forms that carry an IPv4 address inside (<code>::ffff:</code>, NAT64, 6to4, Teredo) are unwrapped and checked too.</p>
+      </div>
+      <div class="defence" data-in>
+        <h3>Internal names are refused, even as aliases</h3>
+        <p><code>localhost</code>, single-word names, <code>.local</code>, <code>.internal</code>, <code>.lan</code>, <code>.home.arpa</code>, <code>metadata.google.internal</code> and similar are refused, including when a public name is only a CNAME alias for one.</p>
+      </div>
+      <div class="defence" data-in>
+        <h3>Redirects are followed by hand</h3>
+        <p>The scanner never lets the runtime follow redirects. It reads each <code>Location</code>, runs every check above on the new address, and gives up after 5 redirects.</p>
+      </div>
+      <div class="defence" data-in>
+        <h3>Hard limits on time and size</h3>
+        <p>One 8 second deadline covers the whole chain. At most 256 KB of the page is read, only to find a CSP set in a meta tag, then the connection is dropped.</p>
+      </div>
+      <div class="defence" data-in>
+        <h3>It can’t be borrowed</h3>
+        <p>The API only answers this site’s own pages (it checks <code>Origin</code> and <code>Sec-Fetch-Site</code>), allows 10 scans a minute per visitor address, and takes POST with a small JSON body only.</p>
+      </div>
+      <div class="defence" data-in>
+        <h3>Secrets don’t leave the server</h3>
+        <p>Cookie values are stripped before results are sent back; you see each cookie’s name and flags only. Header values are shown as text, never as markup.</p>
+      </div>
+      <div class="defence gap" data-in>
+        <h3>The one gap, and what closes it</h3>
+        <p>A Worker can’t pin its connection to the address we checked; it looks the name up again when it connects. A site that swaps its DNS answer in between (DNS rebinding) could slip past our check. Cloudflare’s <code>global_fetch_strictly_public</code> setting, which this Worker turns on, makes the runtime itself refuse private destinations, so the second lookup is checked too.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="headers" aria-labelledby="headers-heading">
+    <h2 id="headers-heading">What each header stops, and what it’s worth</h2>
+    <div class="chapter-body">
+      <div class="prose" data-in>
+        <p>The grade starts at 100. Each check can lose up to its weight, and the result page lists every point lost. Weights follow how much harm each header prevents, not how common it is.</p>
+      </div>
+      <ul class="weights" data-in>
+        <li><div><b>Content-Security-Policy</b><span class="p">Stops injected scripts running. Graded directive by directive: <code>'unsafe-inline'</code>, <code>'unsafe-eval'</code>, wildcards, missing <code>object-src</code> and <code>base-uri</code>, report-only. Nonces, hashes and <code>'strict-dynamic'</code> are recognised.</span></div><span class="pts">25</span></li>
+        <li><div><b>Strict-Transport-Security</b><span class="p">Makes the browser use https every time, so a network attacker can’t downgrade the visit. Six months is the floor, a year with <code>includeSubDomains</code> is full marks.</span></div><span class="pts">15</span></li>
+        <li><div><b>HTTPS redirect</b><span class="p">Plain http must send visitors to https, or nothing protects someone who types the bare name.</span></div><span class="pts">10</span></li>
+        <li><div><b>Framing</b><span class="p">CSP <code>frame-ancestors</code> or <code>X-Frame-Options</code> stop clickjacking: your page loaded invisibly inside someone else’s.</span></div><span class="pts">10</span></li>
+        <li><div><b>Cookie flags</b><span class="p"><code>Secure</code> keeps cookies off http, <code>HttpOnly</code> hides login cookies from scripts, <code>SameSite</code> stops them riding along on forged requests.</span></div><span class="pts">10</span></li>
+        <li><div><b>X-Content-Type-Options</b><span class="p"><code>nosniff</code> stops the browser guessing file types, so an upload can’t be run as a script.</span></div><span class="pts">5</span></li>
+        <li><div><b>Referrer-Policy</b><span class="p">Keeps full addresses, which can carry tokens and search terms, from going to every site you link to.</span></div><span class="pts">5</span></li>
+        <li><div><b>Permissions-Policy</b><span class="p">Switches off the camera, microphone, location and other features the site never uses, for embeds too.</span></div><span class="pts">5</span></li>
+        <li><div><b>Cross-Origin-Opener-Policy</b><span class="p">Cuts the link between your window and pages it opens, which blocks cross-window attacks and Spectre-style leaks.</span></div><span class="pts">5</span></li>
+        <li><div><b>Server and version leaks</b><span class="p"><code>Server: nginx/1.18.0</code> or <code>X-Powered-By</code> tell an attacker which known bugs to try first.</span></div><span class="pts">5</span></li>
+        <li><div><b>Cross-Origin-Resource-Policy</b><span class="p">Stops other sites pulling your responses into their pages.</span></div><span class="pts">3</span></li>
+        <li><div><b>Cross-Origin-Embedder-Policy</b><span class="p">With COOP, gives full cross-origin isolation. Worth little unless the page needs it, so it costs little.</span></div><span class="pts">2</span></li>
+        <li class="sum"><div><b>Total</b><span class="p">Obsolete <code>X-XSS-Protection</code> is flagged but costs nothing.</span></div><span class="pts">100</span></li>
+      </ul>
+      <ul class="bands" aria-label="Grade bands" data-in>
+        <li class="b-pass">A+<span>95 and up</span></li>
+        <li class="b-pass">A<span>85 to 94</span></li>
+        <li class="b-warn">B<span>70 to 84</span></li>
+        <li class="b-warn">C<span>55 to 69</span></li>
+        <li class="b-fail">D<span>40 to 54</span></li>
+        <li class="b-fail">F<span>Under 40</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="chapter" id="email" aria-labelledby="email-heading">
+    <h2 id="email-heading">How the email checks work</h2>
+    <div class="chapter-body">
+      <div class="defence" data-in>
+        <h3>SPF</h3>
+        <p>The TXT record listing the servers allowed to send for a domain. We check there is exactly one, how it ends (<code>-all</code> or <code>~all</code> good, <code>?all</code> and <code>+all</code> useless), that <code>ptr</code> isn’t used, and count DNS lookups through every <code>include:</code> against the limit of 10.</p>
+      </div>
+      <div class="defence" data-in>
+        <h3>DMARC</h3>
+        <p>The record at <code>_dmarc.</code> that tells receivers what to do with mail failing SPF and DKIM. <code>p=none</code> only reports; <code>quarantine</code> and <code>reject</code> protect. We also flag <code>pct</code> under 100, a weaker <code>sp</code> for subdomains, and missing reports.</p>
+      </div>
+      <div class="defence" data-in>
+        <h3>DKIM</h3>
+        <p>Keys live under a private selector name, so they can’t be listed. We try 33 selectors common providers use and grade the key size: 2048-bit RSA is the current advice.</p>
+      </div>
+      <div class="defence gap" data-in>
+        <h3>Pasted headers stay in your browser</h3>
+        <p>The phishing check is read by this page’s own script. It is never uploaded. Domain checks send only the name, straight from your browser to a public DNS-over-HTTPS resolver (1.1.1.1, then Google’s as a fallback).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="sources" aria-labelledby="sources-heading">
+    <h2 id="sources-heading">Sources</h2>
+    <div class="chapter-body">
+      <ul class="sources" data-in>
+        <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html">OWASP SSRF Prevention Cheat Sheet</a><span>Allow-list schemes and ports, resolve and check every address, re-check redirects.</span></li>
+        <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html">OWASP HTTP Headers Cheat Sheet</a><span>Recommended values for every header graded here, and turning X-XSS-Protection off.</span></li>
+        <li><a href="https://owasp.org/www-project-secure-headers/">OWASP Secure Headers Project</a><span>Which headers to send and which to remove.</span></li>
+        <li><a href="https://www.w3.org/TR/CSP3/">W3C Content Security Policy Level 3</a><span>Directive fallback, nonces, hashes, 'strict-dynamic', multiple policies, meta limits.</span></li>
+        <li><a href="https://web.dev/articles/strict-csp">web.dev: Mitigate XSS with a strict CSP</a><span>Why nonce and hash policies beat allowlists.</span></li>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers">MDN: HTTP headers reference</a><span>Behaviour and browser support for each header, including obsolete X-Frame-Options ALLOW-FROM.</span></li>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie">MDN: Set-Cookie</a><span>Secure, HttpOnly, SameSite and the __Host- prefix.</span></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc6797">RFC 6797: HTTP Strict Transport Security</a><span>max-age and includeSubDomains.</span></li>
+        <li><a href="https://hstspreload.org/">HSTS preload list</a><span>A year of max-age and includeSubDomains to be preloaded.</span></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc6890">RFC 6890: Special-purpose IP address registries</a><span>The private and reserved ranges the scanner refuses.</span></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc6052">RFC 6052</a>, <a href="https://www.rfc-editor.org/rfc/rfc3056">RFC 3056</a>, <a href="https://www.rfc-editor.org/rfc/rfc4380">RFC 4380</a><span>NAT64, 6to4 and Teredo: IPv6 forms that carry an IPv4 address.</span></li>
+        <li><a href="https://developers.cloudflare.com/workers/configuration/compatibility-flags/">Cloudflare Workers compatibility flags</a><span>global_fetch_strictly_public.</span></li>
+        <li><a href="https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/">Cloudflare Workers rate limiting</a><span>The per-visitor scan limit.</span></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc7208">RFC 7208: SPF</a><span>Record syntax, the 10-lookup limit, ptr deprecated.</span></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc7489">RFC 7489: DMARC</a><span>p, sp, pct, rua and alignment.</span></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc6376">RFC 6376: DKIM</a> and <a href="https://www.rfc-editor.org/rfc/rfc8301">RFC 8301</a><span>Signatures and selectors; RFC 8301 says signers should use 2048-bit keys.</span></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc8601">RFC 8601: Authentication-Results</a><span>How receivers record SPF, DKIM and DMARC results.</span></li>
+        <li><a href="https://www.rfc-editor.org/rfc/rfc5321">RFC 5321</a> and <a href="https://www.rfc-editor.org/rfc/rfc5322">RFC 5322</a><span>Received lines, Return-Path and the message header format.</span></li>
+      </ul>
+      <a class="more" href="/#scan">Scan a site</a>
+    </div>
+  </section>
+</main>
+
+<footer class="board foot">
+  <div class="tile foot-statement">
+    <p>Most of these fixes are one line in one file.</p>
+    <p class="small">Free to use. No accounts, no tracking, scans not stored.</p>
+  </div>
+  <nav class="tile foot-nav" aria-label="Footer">
+    <a href="/#scan">Scan a website</a>
+    <a href="/#email">Check email records</a>
+    <a href="/#phish">Read email headers</a>
+    <a href="/how.html">How it works</a>
+  </nav>
+  <div class="tile foot-sources">
+    <p>Every rule comes from MDN, OWASP or an RFC.</p>
+    <a href="#sources">See the sources</a>
+  </div>
+  <div class="tile foot-mark" aria-hidden="true"><span>Header Audit</span></div>
+  <a class="tile foot-go" href="/#scan">
+    <span>Scan a site</span>
+    <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M10 38 38 10M16 10h22v22" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+  </a>
+</footer>
+</body>
+</html>

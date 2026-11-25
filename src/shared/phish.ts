@@ -184,7 +184,7 @@ export function analyseHeaders(raw: string): PhishReport {
   }
   if (dkim.length) {
     const passed = dkim.filter((d) => d.result === "pass");
-    if (passed.length) add("pass", "DKIM signature valid", `Signed by ${passed.map((d) => d.props["header.d"] ?? d.props["header.i"] ?? "?").join(", ")} and unchanged since.`);
+    if (passed.length) add("pass", "DKIM signature valid", `Signed by ${passed.map((d) => (d.props["header.d"] ?? d.props["header.i"] ?? "?").replace(/^.*@/, "")).join(", ")} and unchanged since.`);
     else add("warn", `DKIM ${dkim[0].result}`, "No valid signature, so the message may have been changed or wasn't signed by the domain.");
   }
 

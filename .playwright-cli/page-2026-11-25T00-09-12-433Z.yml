@@ -1,0 +1,405 @@
+- generic [active] [ref=e1]:
+  - link "Skip to the scanner" [ref=e2] [cursor=pointer]:
+    - /url: "#scan"
+  - banner [ref=e4]:
+    - link "Header Audit" [ref=e5] [cursor=pointer]:
+      - /url: /
+    - navigation "Main" [ref=e6]:
+      - link "Website" [ref=e7] [cursor=pointer]:
+        - /url: /#scan
+      - link "Email" [ref=e8] [cursor=pointer]:
+        - /url: /#email
+      - link "How it works" [ref=e9] [cursor=pointer]:
+        - /url: /how.html
+  - main [ref=e10]:
+    - region [ref=e11]:
+      - heading "Header Audit" [level=1] [ref=e13]
+      - paragraph [ref=e15]: Paste a website and every security header is graded, each with the line that fixes it. Or check a domain’s email records and read a suspicious email’s headers.
+      - generic [ref=e16]:
+        - tablist "What to check" [ref=e17]:
+          - tab "Website" [ref=e18] [cursor=pointer]
+          - tab "Email" [selected] [ref=e19] [cursor=pointer]
+        - generic [ref=e20]:
+          - generic [ref=e21]: Domain
+          - generic [ref=e22]:
+            - textbox "Domain" [ref=e23]:
+              - /placeholder: example.org
+            - button "Check records" [ref=e24] [cursor=pointer]
+          - paragraph [ref=e25]:
+            - text: Looked up from your browser over encrypted DNS. Or
+            - link "read an email’s headers" [ref=e26] [cursor=pointer]:
+              - /url: "#phish"
+            - text: .
+    - tabpanel [ref=e27]:
+      - generic [ref=e29]:
+        - heading "Email records for github.com" [level=2] [ref=e30]
+        - paragraph [ref=e31]:
+          - generic [ref=e32]: Example check of github.com, taken 25 Nov 2026. Check your own domain above.
+      - generic [ref=e33]:
+        - generic [ref=e34]:
+          - generic [ref=e35]:
+            - paragraph [ref=e36]:
+              - generic [ref=e37]: B
+            - paragraph [ref=e38]: Forged mail using this domain should be stopped. A few settings could be tighter.
+          - generic [ref=e39]:
+            - heading "What we looked up" [level=3] [ref=e40]
+            - list [ref=e41]:
+              - listitem [ref=e42]:
+                - generic [ref=e43]: github.com, TXT
+                - generic [ref=e44]: SPF
+              - listitem [ref=e45]:
+                - generic [ref=e46]: _dmarc.github.com, TXT
+                - generic [ref=e47]: DMARC
+              - listitem [ref=e48]:
+                - generic [ref=e49]: 33 common selectors under _domainkey.github.com
+                - generic [ref=e50]: DKIM
+              - listitem [ref=e51]:
+                - generic [ref=e52]: github.com, MX
+                - generic [ref=e53]: Mail servers
+            - paragraph [ref=e54]: SPF and DMARC decide the grade. DKIM is graded when a key is found.
+        - list [ref=e55]:
+          - listitem [ref=e56]:
+            - heading [level=3] [ref=e57]:
+              - button "SPF Soft (~all) Weak" [expanded] [ref=e58] [cursor=pointer]:
+                - generic [ref=e59]: SPF
+                - generic [ref=e60]: Soft (~all)
+                - generic [ref=e63]: Weak
+            - region "SPF Soft (~all) Weak" [ref=e64]:
+              - generic [ref=e66]:
+                - generic [ref=e67]:
+                  - generic [ref=e68]:
+                    - term [ref=e69]: What it stops
+                    - definition [ref=e70]: Lists the servers allowed to send mail for this domain, so receivers can spot mail from anywhere else.
+                  - generic [ref=e71]:
+                    - term [ref=e72]: What we found
+                    - definition [ref=e73]: 10 of the 10 allowed DNS lookups used.
+                  - generic [ref=e74]:
+                    - term [ref=e75]: Details
+                    - definition [ref=e76]:
+                      - list [ref=e77]:
+                        - listitem [ref=e78]:
+                          - generic [ref=e79]: Good
+                          - generic [ref=e80]: "~all: mail from other servers is marked as suspicious. Fine when DMARC is set to quarantine or reject."
+                        - listitem [ref=e81]:
+                          - generic [ref=e82]: Weak
+                          - generic [ref=e83]: 10 of the 10 allowed DNS lookups used.
+                        - listitem [ref=e84]:
+                          - generic [ref=e85]: Note
+                          - generic [ref=e86]: "Sends through: spf.protection.outlook.com, _netblocks.google.com, _netblocks2.google.com, mail.zendesk.com, _spf.salesforce.com, servers.mcsv.net, mktomail.com, sendgrid.net."
+                  - generic [ref=e87]:
+                    - term [ref=e88]: Sent
+                    - definition [ref=e89]:
+                      - generic [ref=e90]: v=spf1 ip4:192.30.252.0/22 ip4:172.170.10.240/28 ip4:40.78.162.192/28 ip4:172.170.3.48/28 include:spf.protection.outlook.com include:_netblocks.google.com include:_netblocks2.google.com include:mail.zendesk.com include:_spf.salesforce.com include:servers.mcsv.net include:mktomail.com include:sendgrid.net ip4:62.253.227.114 ip4:166.78.69.169 ip4:166.78.69.170 ip4:166.78.71.131 ~all
+                - generic [ref=e91]:
+                  - heading "The fix" [level=4] [ref=e92]
+                  - paragraph [ref=e93]: A DNS record, set at your domain’s DNS host
+                  - code [ref=e95]: github.com. TXT "v=spf1 ip4:192.30.252.0/22 ip4:172.170.10.240/28 ip4:40.78.162.192/28 ip4:172.170.3.48/28 include:spf.protection.outlook.com include:_netblocks.google.com include:_netblocks2.google.com include:mail.zendesk.com include:_spf.salesforce.com include:servers.mcsv.net include:mktomail.com include:sendgrid.net ip4:62.253.227.114 ip4:166.78.69.169 ip4:166.78.69.170 ip4:166.78.71.131 -all"
+                  - button "Copy" [ref=e97] [cursor=pointer]
+          - listitem [ref=e98]:
+            - heading [level=3] [ref=e99]:
+              - button "DMARC Quarantine Good" [ref=e100] [cursor=pointer]:
+                - generic [ref=e101]: DMARC
+                - generic [ref=e102]: Quarantine
+                - generic [ref=e105]: Good
+            - region "DMARC Quarantine Good":
+              - generic [ref=e106]:
+                - generic [ref=e107]:
+                  - generic [ref=e108]:
+                    - term [ref=e109]: What it stops
+                    - definition [ref=e110]: Tells receivers what to do with mail that fails SPF and DKIM for this domain, and is the only check tied to the From address people see.
+                  - generic [ref=e111]:
+                    - term [ref=e112]: What we found
+                    - definition [ref=e113]: Enforced at quarantine, with reports switched on.
+                  - generic [ref=e114]:
+                    - term [ref=e115]: Details
+                    - definition [ref=e116]:
+                      - list [ref=e117]:
+                        - listitem [ref=e118]:
+                          - generic [ref=e119]: Good
+                          - generic [ref=e120]: "p=quarantine: forged mail goes to spam."
+                        - listitem [ref=e121]:
+                          - generic [ref=e122]: Note
+                          - generic [ref=e123]: "sp=reject: subdomains get a different policy."
+                        - listitem [ref=e124]:
+                          - generic [ref=e125]: Good
+                          - generic [ref=e126]: Aggregate reports go to mailto:dmarc@github.com.
+                  - generic [ref=e127]:
+                    - term [ref=e128]: Sent
+                    - definition [ref=e129]:
+                      - generic [ref=e130]: v=DMARC1; p=quarantine; sp=reject; pct=100; rua=mailto:dmarc@github.com; ruf=mailto:dmarc@github.com; fo=1
+                - paragraph [ref=e131]: Nothing to fix. This one is right.
+          - listitem [ref=e132]:
+            - heading [level=3] [ref=e133]:
+              - button "DKIM 8 keys found Weak" [ref=e134] [cursor=pointer]:
+                - generic [ref=e135]: DKIM
+                - generic [ref=e136]: 8 keys found
+                - generic [ref=e139]: Weak
+            - region "DKIM 8 keys found Weak":
+              - generic [ref=e140]:
+                - generic [ref=e141]:
+                  - generic [ref=e142]:
+                    - term [ref=e143]: What it stops
+                    - definition [ref=e144]: Signs each message so receivers can tell it really came from this domain and wasn't changed on the way.
+                  - generic [ref=e145]:
+                    - term [ref=e146]: What we found
+                    - definition [ref=e147]: A key shorter than 2048 bits is published.
+                  - generic [ref=e148]:
+                    - term [ref=e149]: Details
+                    - definition [ref=e150]:
+                      - list [ref=e151]:
+                        - listitem [ref=e152]:
+                          - generic [ref=e153]: Good
+                          - generic [ref=e154]: "google: 2048-bit RSA key."
+                        - listitem [ref=e155]:
+                          - generic [ref=e156]: Weak
+                          - generic [ref=e157]: "selector1: 1024-bit RSA key. 2048-bit is the current advice."
+                        - listitem [ref=e158]:
+                          - generic [ref=e159]: Weak
+                          - generic [ref=e160]: "k1: 1024-bit RSA key. 2048-bit is the current advice."
+                        - listitem [ref=e161]:
+                          - generic [ref=e162]: Good
+                          - generic [ref=e163]: "k2: 2048-bit RSA key."
+                        - listitem [ref=e164]:
+                          - generic [ref=e165]: Good
+                          - generic [ref=e166]: "k3: 2048-bit RSA key."
+                        - listitem [ref=e167]:
+                          - generic [ref=e168]: Good
+                          - generic [ref=e169]: "s1: 2048-bit RSA key."
+                        - listitem [ref=e170]:
+                          - generic [ref=e171]: Good
+                          - generic [ref=e172]: "s2: 2048-bit RSA key."
+                        - listitem [ref=e173]:
+                          - generic [ref=e174]: Weak
+                          - generic [ref=e175]: "cm: 1024-bit RSA key. 2048-bit is the current advice."
+                  - generic [ref=e176]:
+                    - term [ref=e177]: Sent
+                    - definition [ref=e178]:
+                      - generic [ref=e179]: "google._domainkey: v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQ… selector1._domainkey: v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCxZC… k1._domainkey: k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDbNrX2cY/GUKI… k2._domainkey: v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQ… k3._domainkey: v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQ… s1._domainkey: k=rsa; t=s; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyn… s2._domainkey: k=rsa; t=s; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnN… cm._domainkey: k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDXLybkpDQnCyQ…"
+                - generic [ref=e180]:
+                  - heading "The fix" [level=4] [ref=e181]
+                  - paragraph [ref=e182]: A DNS record, set at your domain’s DNS host
+                  - code [ref=e184]: Rotate to a 2048-bit key in your mail provider's settings, publish it under a new selector, then remove the old one.
+                  - button "Copy" [ref=e186] [cursor=pointer]
+          - listitem [ref=e187]:
+            - heading [level=3] [ref=e188]:
+              - button "Mail servers (MX) 1 server Note" [ref=e189] [cursor=pointer]:
+                - generic [ref=e190]: Mail servers (MX)
+                - generic [ref=e191]: 1 server
+                - generic [ref=e194]: Note
+            - region "Mail servers (MX) 1 server Note":
+              - generic [ref=e195]:
+                - generic [ref=e196]:
+                  - generic [ref=e197]:
+                    - term [ref=e198]: What it stops
+                    - definition [ref=e199]: Says where mail for this domain is delivered. Shown for context; it isn't graded.
+                  - generic [ref=e200]:
+                    - term [ref=e201]: What we found
+                    - definition [ref=e202]: Mail is received by github-com.mail.protection.outlook.com.
+                  - generic [ref=e203]:
+                    - term [ref=e204]: Sent
+                    - definition [ref=e205]:
+                      - generic [ref=e206]: github-com.mail.protection.outlook.com
+                - paragraph [ref=e207]: Nothing to change here.
+      - generic [ref=e208]:
+        - generic [ref=e209]:
+          - heading "Read an email’s headers" [level=2] [ref=e210]
+          - paragraph [ref=e211]: See the route it took, whether it passed SPF, DKIM and DMARC, and where replies really go. Read here in your browser; nothing is sent.
+        - generic [ref=e212]:
+          - generic [ref=e213]: Raw headers
+          - textbox "Raw headers" [ref=e214]: "Delivered-To: sam.taylor@inbox.example Received: by 2002:a05:6a10:8f0e:b0:5c1:3d2:91aa with SMTP id k14csp512338pxv; Mon, 23 Nov 2026 08:14:09 -0800 (PST) Authentication-Results: mx.inbox.example; dkim=pass header.i=@mailer-247.example header.s=s1 header.b=Qx3Lp0aB; spf=pass (inbox.example: domain of bounce@mailer-247.example designates 203.0.113.45 as permitted sender) smtp.mailfrom=bounce@mailer-247.example; dmarc=fail (p=REJECT sp=REJECT dis=QUARANTINE) header.from=northfield-bank.example Received: from smtp.mailer-247.example (smtp.mailer-247.example. [203.0.113.45]) by mx.inbox.example with ESMTPS id u9si4410822wrt.512.2026.11.23.08.14.08 for <sam.taylor@inbox.example> (version=TLS1_3 cipher=TLS_AES_256_GCM_SHA384 bits=256/256); Mon, 23 Nov 2026 08:14:08 -0800 (PST) Received: from [198.51.100.23] (unknown [198.51.100.23]) by smtp.mailer-247.example (Postfix) with ESMTPSA id 4C1F2A0B3E for <sam.taylor@inbox.example>; Mon, 23 Nov 2026 16:14:05 +0000 (UTC) DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=mailer-247.example; s=s1; h=from:to:subject:date:message-id; bh=2jUSOH9NhtVGCQWNr9BrIAPreKQjO6Sn7XIkfJVOzv8=; b=Qx3Lp0aBv1Yt From: \"Northfield Bank\" <alerts@northfield-bank.example> Reply-To: verify-team@account-check.example Return-Path: <bounce@mailer-247.example> To: sam.taylor@inbox.example Subject: Unusual sign-in: confirm your account within 24 hours Date: Mon, 23 Nov 2026 16:14:02 +0000 Message-ID: <20261123161402.4C1F2A0B3E@smtp.mailer-247.example> MIME-Version: 1.0 Content-Type: text/html; charset=UTF-8"
+          - paragraph [ref=e215]: "Gmail: ⋮ then Show original. Outlook: File, then Properties. Apple Mail: View, Message, All Headers."
+          - generic [ref=e216]:
+            - button "Read headers" [ref=e217] [cursor=pointer]
+            - button "Load the made-up sample" [ref=e218] [cursor=pointer]
+        - generic [ref=e219]:
+          - generic [ref=e220]:
+            - heading "Treat this as phishing" [level=3] [ref=e221]
+            - generic [ref=e222]:
+              - paragraph [ref=e223]: DMARC failed. Replies go somewhere else. Don't click links or reply; report it.
+              - paragraph [ref=e224]: "This is a made-up sample: a fake bank alert. Paste your own headers to replace it."
+          - generic [ref=e225]:
+            - heading "SPF" [level=4] [ref=e226]
+            - generic [ref=e227]: pass
+            - paragraph [ref=e228]: bounce@mailer-247.example
+          - generic [ref=e229]:
+            - heading "DKIM" [level=4] [ref=e230]
+            - generic [ref=e231]: pass
+            - paragraph [ref=e232]: Signed by mailer-247.example
+          - generic [ref=e233]:
+            - heading "DMARC" [level=4] [ref=e234]
+            - generic [ref=e235]: fail
+            - paragraph [ref=e236]: For northfield-bank.example
+          - generic [ref=e237]:
+            - heading "Who it says it’s from" [level=4] [ref=e238]
+            - generic [ref=e239]:
+              - term [ref=e240]: From
+              - definition [ref=e241]: Northfield Bank <alerts@northfield-bank.example>
+              - term [ref=e242]: Reply-To
+              - definition [ref=e243]: verify-team@account-check.example
+              - generic [ref=e244]: Differs
+              - term [ref=e245]: Return-Path
+              - definition [ref=e246]: bounce@mailer-247.example
+              - generic [ref=e247]: Differs
+              - term [ref=e248]: Signed by
+              - definition [ref=e249]: mailer-247.example
+              - generic [ref=e250]: Differs
+          - generic [ref=e251]:
+            - heading "The route, 3 hops from sender to inbox" [level=4] [ref=e252]
+            - list [ref=e253]:
+              - listitem [ref=e254]:
+                - generic [ref=e255]: "[198.51.100.23] → smtp.mailer-247.example"
+                - generic [ref=e256]: Start
+                - generic [ref=e257]: From 198.51.100.23 · with ESMTPSA · Mon, 23 Nov 2026 16:14:05 UTC
+              - listitem [ref=e258]:
+                - generic [ref=e259]: smtp.mailer-247.example → mx.inbox.example
+                - generic [ref=e260]: +3 s
+                - generic [ref=e261]: From 203.0.113.45 · with ESMTPS · Mon, 23 Nov 2026 16:14:08 UTC
+              - listitem [ref=e262]:
+                - generic [ref=e263]: (unnamed) → 2002:a05:6a10:8f0e:b0:5c1:3d2:91aa
+                - generic [ref=e264]: +1 s
+                - generic [ref=e265]: No address given · with SMTP · Mon, 23 Nov 2026 16:14:09 UTC
+          - generic [ref=e266]:
+            - heading "What we noticed" [level=4] [ref=e267]
+            - list [ref=e268]:
+              - listitem [ref=e269]:
+                - generic [ref=e270]: Fix
+                - generic [ref=e271]:
+                  - generic [ref=e272]: DMARC failed
+                  - paragraph [ref=e273]: Nothing confirms this message came from northfield-bank.example. A forged From line looks exactly like this.
+              - listitem [ref=e274]:
+                - generic [ref=e275]: Good
+                - generic [ref=e276]:
+                  - generic [ref=e277]: SPF passed
+                  - paragraph [ref=e278]: The sending server is allowed to send for mailer-247.example.
+              - listitem [ref=e279]:
+                - generic [ref=e280]: Good
+                - generic [ref=e281]:
+                  - generic [ref=e282]: DKIM signature valid
+                  - paragraph [ref=e283]: Signed by @mailer-247.example and unchanged since.
+              - listitem [ref=e284]:
+                - generic [ref=e285]: Fix
+                - generic [ref=e286]:
+                  - generic [ref=e287]: Replies go somewhere else
+                  - paragraph [ref=e288]: Replies go to verify-team@account-check.example, not northfield-bank.example. Scams use this so your answer reaches them.
+              - listitem [ref=e289]:
+                - generic [ref=e290]: Note
+                - generic [ref=e291]:
+                  - generic [ref=e292]: Bounces go to another domain
+                  - paragraph [ref=e293]: Return-Path is mailer-247.example. Normal for mailing services, suspicious when the message claims to be personal.
+              - listitem [ref=e294]:
+                - generic [ref=e295]: Weak
+                - generic [ref=e296]:
+                  - generic [ref=e297]: Signed by a different domain
+                  - paragraph [ref=e298]: The DKIM signature is from mailer-247.example, not northfield-bank.example.
+    - region [ref=e299]:
+      - generic [ref=e300]:
+        - heading "How a scan runs" [level=2] [ref=e301]
+        - link "Read how it works" [ref=e302] [cursor=pointer]:
+          - /url: /how.html
+      - list [ref=e303]:
+        - listitem [ref=e304]:
+          - list [ref=e306]:
+            - listitem [ref=e307]:
+              - generic [ref=e308]: https://example.org
+              - generic [ref=e309]: Allowed
+            - listitem [ref=e310]:
+              - generic [ref=e311]: http://localhost
+              - generic [ref=e312]: Refused
+            - listitem [ref=e313]:
+              - generic [ref=e314]: http://169.254.169.254
+              - generic [ref=e315]: Refused
+            - listitem [ref=e316]:
+              - generic [ref=e317]: http://2130706433
+              - generic [ref=e318]: Refused
+            - listitem [ref=e319]:
+              - generic [ref=e320]: https://site.org:8443
+              - generic [ref=e321]: Refused
+          - heading "Checked" [level=3] [ref=e322]
+          - paragraph [ref=e323]: The address must be a public http or https site on port 80 or 443. Tricks that spell 127.0.0.1 another way are caught.
+        - listitem [ref=e324]:
+          - list [ref=e326]:
+            - listitem [ref=e327]:
+              - generic [ref=e328]: Look up example.org
+              - generic [ref=e329]: A and AAAA
+            - listitem [ref=e330]:
+              - generic [ref=e331]: Every address public?
+              - generic [ref=e332]: "Yes"
+            - listitem [ref=e333]:
+              - generic [ref=e334]: GET http://example.org/
+              - generic [ref=e335]: "301"
+            - listitem [ref=e336]:
+              - generic [ref=e337]: Check the new address
+              - generic [ref=e338]: Public
+            - listitem [ref=e339]:
+              - generic [ref=e340]: GET https://example.org/
+              - generic [ref=e341]: "200"
+            - listitem [ref=e342]:
+              - generic [ref=e343]: Limits
+              - generic [ref=e344]: 5 hops · 8 s · 256 KB
+          - heading "Fetched" [level=3] [ref=e345]
+          - paragraph [ref=e346]: Every address the name points to is checked before connecting, and again after each redirect.
+        - listitem [ref=e347]:
+          - generic [ref=e348]:
+            - list [ref=e349]:
+              - listitem [ref=e350]:
+                - generic [ref=e351]: Content-Security-Policy
+                - generic [ref=e352]: Good
+              - listitem [ref=e353]:
+                - generic [ref=e354]: Strict-Transport-Security
+                - generic [ref=e355]: Good
+              - listitem [ref=e356]:
+                - generic [ref=e357]: Framing
+                - generic [ref=e358]: Good
+              - listitem [ref=e359]:
+                - generic [ref=e360]: Permissions-Policy
+                - generic [ref=e361]: Weak
+              - listitem [ref=e362]:
+                - generic [ref=e363]: Cross-Origin-Opener-Policy
+                - generic [ref=e364]: Weak
+              - listitem [ref=e365]:
+                - generic [ref=e366]: Cookie flags
+                - generic [ref=e367]: Good
+              - listitem [ref=e368]:
+                - generic [ref=e369]: Server leaks
+                - generic [ref=e370]: Good
+            - paragraph [ref=e371]: A · 87 of 100
+          - heading "Graded" [level=3] [ref=e372]
+          - paragraph [ref=e373]: Your browser grades each header and writes the fix. Only names and flags of cookies leave our server, never their values.
+    - region [ref=e374]:
+      - heading "Questions" [level=2] [ref=e375]
+      - generic [ref=e376]:
+        - group [ref=e377]:
+          - generic "Does a good grade mean my site is secure?" [ref=e378] [cursor=pointer]
+          - paragraph [ref=e382]: "No. Headers are a second line of defence: they limit the damage when something else goes wrong. They can’t fix a bug in your code, a weak password or an unpatched server."
+        - group [ref=e383]:
+          - generic "Why can’t I scan localhost or my router?" [ref=e384] [cursor=pointer]
+        - group [ref=e386]:
+          - generic "Is the email I paste sent anywhere?" [ref=e387] [cursor=pointer]
+        - group [ref=e389]:
+          - generic "Do you keep the sites I scan?" [ref=e390] [cursor=pointer]
+        - group [ref=e392]:
+          - generic "DKIM says not found, but my mail is signed." [ref=e393] [cursor=pointer]
+        - group [ref=e395]:
+          - generic "What does report-only mean?" [ref=e396] [cursor=pointer]
+        - group [ref=e398]:
+          - generic "Why does my score differ from other checkers?" [ref=e399] [cursor=pointer]
+  - contentinfo [ref=e401]:
+    - generic [ref=e402]:
+      - paragraph [ref=e403]: Most of these fixes are one line in one file.
+      - paragraph [ref=e404]: Free to use. No accounts, no tracking, scans not stored.
+    - navigation "Footer" [ref=e405]:
+      - link "Scan a website" [ref=e406] [cursor=pointer]:
+        - /url: /#scan
+      - link "Check email records" [ref=e407] [cursor=pointer]:
+        - /url: /#email
+      - link "Read email headers" [ref=e408] [cursor=pointer]:
+        - /url: /#phish
+      - link "How it works" [ref=e409] [cursor=pointer]:
+        - /url: /how.html
+    - generic [ref=e410]:
+      - paragraph [ref=e411]: Every rule comes from MDN, OWASP or an RFC.
+      - link "See the sources" [ref=e412] [cursor=pointer]:
+        - /url: /how.html#sources
+    - generic [ref=e414]: Header Audit
+    - link "Scan a site" [ref=e415] [cursor=pointer]:
+      - /url: "#scan"

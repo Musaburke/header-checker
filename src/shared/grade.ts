@@ -261,7 +261,7 @@ function hsts(value: string | null, https: boolean): Check {
 function framing(xfo: string | null, csp: CspAnalysis): Check {
   const base = {
     id: "framing",
-    name: "Framing (frame-ancestors / X-Frame-Options)",
+    name: "Framing protection",
     stops: "Stops another site loading this page in a hidden frame and tricking visitors into clicking on it (clickjacking).",
     weight: WEIGHTS.framing,
   };
