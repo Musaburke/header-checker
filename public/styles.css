@@ -322,16 +322,16 @@ code, pre { font-family: var(--code); }
 .empty { color: var(--muted); }
 
 /* ---------- How it runs: tiles that grow ---------- */
-.how { margin-top: 200px; padding: 0 var(--margin); }
+.how { margin-top: 128px; padding: 0 var(--margin); }
 .how-top { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; margin-bottom: 32px; flex-wrap: wrap; }
 .how-top h2, .faq h2 { font-size: clamp(2.25rem, 1.4rem + 3vw, 4rem); font-weight: 600; letter-spacing: -0.045em; line-height: 1; }
 .more { font-weight: 500; font-size: 1.125rem; text-decoration-color: currentColor; padding: 8px 0; }
-.stages { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.stages { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
 .stage { display: flex; flex-direction: column; gap: 10px; }
 .stage-1 { grid-column: 1 / 4; }
 .stage-2 { grid-column: 4 / 8; }
 .stage-3 { grid-column: 8 / 13; }
-.stage-tile { border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; margin-bottom: 10px; }
+.stage-tile { border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; margin-bottom: 10px; min-height: 420px; }
 .stage-1 .stage-tile { background: var(--tile-2); }
 .stage-2 .stage-tile { background: var(--field); color: var(--field-ink); }
 .stage-3 .stage-tile { background: var(--pass); color: var(--on-status); }
@@ -422,6 +422,7 @@ code, pre { font-family: var(--code); }
   .tile-paste, .phish-out { grid-column: 1 / -1; }
   .stage-1, .stage-2, .stage-3 { grid-column: 1 / -1; }
   .stages { gap: 28px; }
+  .stage-tile { min-height: 0; }
   .faq h2 { grid-column: 1 / -1; position: static; margin-bottom: 12px; }
   .faq-list { grid-column: 1 / -1; gap: 6px; }
   .how, .faq, .foot { margin-top: 120px; }
@@ -450,7 +451,7 @@ code, pre { font-family: var(--code); }
   .row-inner { padding: 4px 16px 20px; }
   .row-mobile-facts { display: block !important; }
   .directives li { grid-template-columns: 1fr; gap: 2px; }
-  .auth { grid-column: span 6 !important; min-height: 0; }
+  .auth { grid-column: span 2 !important; min-height: 0; padding: 14px !important; }
   .addr { grid-template-columns: 1fr auto; }
   .addr dt { grid-column: 1 / -1; margin-top: 6px; }
   .tile-head h2 { font-size: 2rem; }

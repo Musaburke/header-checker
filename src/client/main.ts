@@ -307,7 +307,8 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
   const summary = h("div", { class: "board summary" }, grade, losses, route);
   rise([grade, losses, route]);
   const worst = [...g.checks].sort((a, b) => b.cost - a.cost)[0];
-  const rows = renderRows(g.checks.map((c) => checkToRow(c, g)), worst && worst.cost ? worst.id : "csp");
+  const ordered = [...g.checks].sort((x, y) => (y.cost ?? 0) - (x.cost ?? 0));
+  const rows = renderRows(ordered.map((c) => checkToRow(c, g)), worst && worst.cost ? worst.id : "csp");
   $("#web-out").replaceChildren(summary, rows);
 }
 
@@ -515,9 +516,9 @@ function renderPhish(r: PhishReport, sample: boolean): void {
             h(
               "li",
               { class: i === r.hops.length - 1 ? "end" : "" },
-              h("span", { class: "h" }, `${hop.from || "(unnamed)"} → ${hop.by || "?"}`),
+              h("span", { class: "h" }, hop.from ? `${hop.from} → ${hop.by || "next server"}` : `Received by ${hop.by || "an unnamed server"}`),
               h("span", { class: "t" }, hop.delay === null ? (i === 0 ? "Start" : "–") : `+${hop.delay} s`),
-              h("span", { class: "d" }, [hop.fromIp ? `From ${hop.fromIp}` : "No address given", hop.with ? `with ${hop.with}` : "", hop.date ? hop.date.toUTCString().replace(" GMT", " UTC") : ""].filter(Boolean).join(" · ")),
+              h("span", { class: "d" }, [hop.fromIp ? `From ${hop.fromIp}` : "Handed over inside the provider", hop.with ? `with ${hop.with}` : "", hop.date ? hop.date.toUTCString().replace(" GMT", " UTC") : ""].filter(Boolean).join(" · ")),
             ),
           ),
         )

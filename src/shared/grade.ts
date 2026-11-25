@@ -85,7 +85,7 @@ export function gradeScan(facts: ScanFacts): Grade {
       weight: WEIGHTS.csp,
       cost: csp.cost,
       fix: csp.cost ? headerFix("Content-Security-Policy", csp.suggestion, csp.findings.some((f) => f.text.includes("'unsafe-inline' lets"))
-        ? "This keeps your current sources but drops 'unsafe-inline'. Move inline scripts into files, or allow each one by its sha256 hash, before you switch it on. Test it first as Content-Security-Policy-Report-Only."
+        ? cspFixNote(csp.suggestion)
         : "Test it first as Content-Security-Policy-Report-Only, then switch the name over.") : null,
     }),
   );
@@ -420,4 +420,16 @@ function leaks(h: Map<string, string>): Check {
     cost: Math.min(cost, WEIGHTS.leaks),
     fix: cost ? removeFix(found.map((f) => pretty(f.split(":")[0].toLowerCase()))) : null,
   });
+}
+
+/** Say exactly what the suggested CSP changes, so the note never claims more than the line does. */
+function cspFixNote(suggestion: string): string {
+  const script = suggestion.split(";").map((d) => d.trim()).find((d) => /^script-src\b/i.test(d)) ?? "";
+  const evalStays = script.includes("'unsafe-eval'");
+  return [
+    "Drops 'unsafe-inline' and catch-all sources (*, https:, data:) from script-src; everything else is kept as you have it.",
+    evalStays ? "'unsafe-eval' stays until you remove eval() and new Function() calls." : "",
+    /\s\*\./.test(script) ? "Swap wildcard hosts such as *.example.com for the exact hosts you load scripts from." : "",
+    "Move inline scripts into files, or allow each by its sha256 hash, then test as Content-Security-Policy-Report-Only before you switch it on.",
+  ].filter(Boolean).join(" ");
 }
