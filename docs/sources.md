@@ -31,6 +31,20 @@ Every rule Header Audit applies, and every claim on its pages, traced to where i
 | Received lines, Return-Path, From, Reply-To | [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321), [RFC 5322](https://www.rfc-editor.org/rfc/rfc5322) |
 | DKIM selectors tried (google, selector1, selector2, k1 and others) | Common provider defaults; a guess, labelled as one in the UI. |
 
+## Password check
+
+| Claim or rule | Source |
+| --- | --- |
+| Range API: send the first 5 characters of the SHA-1 hash, get back every suffix with a count; match locally | [Have I Been Pwned API v3: Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords) |
+| `Add-Padding: true` pads replies with zero-count lines so size doesn't reveal the prefix (800 to 1,000 results) | [HIBP API v3](https://haveibeenpwned.com/API/v3#PwnedPasswords), [Troy Hunt: Enhancing Pwned Passwords privacy with padding](https://www.troyhunt.com/enhancing-pwned-passwords-privacy-with-padding/) |
+| 16^5 = 1,048,576 possible prefixes; SHA-1 used as a lookup key | [Troy Hunt: Understanding HIBP's use of SHA-1 and k-anonymity](https://www.troyhunt.com/understanding-have-i-been-pwneds-use-of-sha-1-and-k-anonymity/) |
+| k-anonymity design of the range search | [Cloudflare: Validating leaked passwords with k-anonymity](https://blog.cloudflare.com/validating-leaked-passwords-with-k-anonymity/) |
+| Services should block passwords from previous breaches | [NIST SP 800-63B](https://pages.nist.gov/800-63-4/sp800-63b.html) (blocklists) |
+| Advice: separate password for email, three random words, password managers, 2-step verification | [NCSC: Top tips for staying secure online](https://www.ncsc.gov.uk/collection/top-tips-for-staying-secure-online) |
+| CORS on the range API (allows `Add-Padding`) | Checked by request on 25 November 2026 (`access-control-allow-headers: Add-Padding`). |
+| The example: "password" appears 52,373,976 times; prefix 5BAA6 returned 2,056 lines (1,978 real, 78 padding) | Real reply captured 25 November 2026, stored in `public/examples/password.json`. Counts grow as breaches are added. |
+| No attribution required for the range API | [HIBP API v3, licence section](https://haveibeenpwned.com/API/v3#License) |
+
 ## SSRF defences
 
 | Claim or rule | Source |

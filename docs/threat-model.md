@@ -10,6 +10,7 @@ Header Audit is a public page plus one API, `POST /api/scan`, that fetches a URL
 | Cloud metadata endpoints (`169.254.169.254`, `metadata.google.internal`) | Hand out credentials to anything that asks. |
 | The Worker's capacity and Cloudflare account | Abuse as a free proxy, scanner or DoS amplifier. |
 | Visitors' pasted email headers | Contain names, addresses, IPs and subjects. |
+| Passwords typed into the Password tab | The most sensitive thing on the page; must never leave it. |
 | Visitors' browsers | XSS through rendering attacker-controlled header values. |
 
 ## Attackers
@@ -80,6 +81,14 @@ Header Audit is a public page plus one API, `POST /api/scan`, that fetches a URL
 
 **Defence.** The phishing check parses pasted headers entirely in the browser (`src/shared/phish.ts`). No request carries them. The email tab's DNS lookups go from the browser straight to public DNS-over-HTTPS resolvers (`1.1.1.1`, `dns.google`), allowed by `connect-src`; our server never sees the domain.
 
+### 8b. Leaking a password being checked
+
+**Attack.** Anything that carries the password, or enough of its hash to look it up, off the page: our server, a third party, the address bar, browser history, storage, logs, a password manager saving it, or the reply size giving away the prefix.
+
+**Defence.** Hashing runs in the browser (`crypto.subtle.digest`). The only request is `GET https://api.pwnedpasswords.com/range/<5 hex chars>` built by `rangeUrl()`, which refuses anything but a 5-character hex prefix; unit tests check the network layer only ever sees that prefix. The fetch sends no cookies (`credentials: "omit"`), no referrer and is not cached. `Add-Padding: true` hides the prefix from anyone measuring the encrypted reply size; zero-count padding lines are dropped. The field has no `name`, so the form can never submit it, the page never writes it to the URL, storage or console, and switching tabs clears it. `autocomplete="off"` and the common password-manager ignore attributes discourage saving it. `connect-src` lists `api.pwnedpasswords.com` and nothing else new. The reply is capped at 256 KB and parsed line by line as text, never as markup.
+
+**Residual.** Have I Been Pwned learns that someone at this IP checked a hash starting with those 5 characters, shared with hundreds of others. The full hash is shown on the visitor's own screen as part of the explainer.
+
 ### 9. Clickjacking and framing of the tool
 
 **Defence.** `frame-ancestors 'none'` and `X-Frame-Options: DENY` on every page.
@@ -88,5 +97,6 @@ Header Audit is a public page plus one API, `POST /api/scan`, that fetches a URL
 
 - A determined attacker can still use the scanner to send GET requests to public sites at 10 per minute. That is the same as visiting them.
 - Grades reflect one response from one location; sites that vary headers by path, cookie or region may grade differently elsewhere.
+- Have I Been Pwned is trusted to answer honestly. A false "not found" only means a weak password is not flagged; it can't expose the password.
 - DoH resolvers are trusted to answer honestly. A poisoned answer could only point at a public address (private ones are refused, and the platform flag blocks the rest).
 - Not deployed yet. Before deploying: confirm the rate-limit binding is active on the account, and check `global_fetch_strictly_public` in the Workers dashboard.
