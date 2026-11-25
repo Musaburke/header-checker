@@ -451,7 +451,10 @@ code, pre { font-family: var(--code); }
   .row-inner { padding: 4px 16px 20px; }
   .row-mobile-facts { display: block !important; }
   .directives li { grid-template-columns: 1fr; gap: 2px; }
-  .auth { grid-column: span 2 !important; min-height: 0; padding: 14px !important; }
+  .auth { grid-column: span 6 !important; min-height: 0; padding: 14px 16px !important; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+  .auth h4 { font-size: 1.125rem; min-width: 64px; }
+  .auth .chip { align-self: center; }
+  .auth p { overflow-wrap: normal; word-break: normal; flex: 1 1 100%; }
   .addr { grid-template-columns: 1fr auto; }
   .addr dt { grid-column: 1 / -1; margin-top: 6px; }
   .tile-head h2 { font-size: 2rem; }
