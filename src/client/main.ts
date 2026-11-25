@@ -599,7 +599,7 @@ function renderPass(r: PwnedResult, example: boolean): void {
   $("#pass-sub").replaceChildren(
     example
       ? h("span", {}, h("b", {}, "Example check"), `, taken ${dateFmt.format(new Date(r.checkedAt))}. Check your own above.`)
-      : h("span", {}, "Checked just now. Only ", h("b", {}, r.prefix), " left this page."),
+      : h("span", {}, "Checked just now. Only the first 5 characters, ", h("b", {}, r.prefix), ", left this page."),
   );
 
   const verdict = h(
@@ -676,6 +676,7 @@ function renderPass(r: PwnedResult, example: boolean): void {
   );
 
   const steps = h("ol", { class: "stages pw-steps" }, step1, step2, step3);
+  const explainHead = h("div", { class: "how-top pw-explain-top" }, h("h2", {}, "How the check stays private"), h("a", { class: "more", href: "/how.html#password" }, "Read how it works"));
 
   const advice = found
     ? [
@@ -693,11 +694,11 @@ function renderPass(r: PwnedResult, example: boolean): void {
     { class: "tile pw-next" },
     h("h3", {}, found ? "What to do now" : "Keep it that way"),
     h("ul", { class: "pw-tips" }, advice.map(([t, d]) => h("li", {}, h("b", {}, t), h("p", {}, d)))),
-    h("a", { class: "more", href: "/how.html#password" }, "How the check works, with sources"),
+    h("a", { class: "more", href: "/how.html#sources" }, "Where this advice comes from"),
   );
 
   rise([verdict, ledger, step1, step2, step3, next]);
-  $("#pass-out").replaceChildren(h("div", { class: "board summary" }, verdict, ledger), h("div", { class: "pw-explain" }, steps), h("div", { class: "board pw-after" }, next));
+  $("#pass-out").replaceChildren(h("div", { class: "board summary" }, verdict, ledger), h("section", { class: "pw-explain", "aria-label": "How the check stays private" }, explainHead, steps), h("div", { class: "board pw-after" }, next));
 }
 
 let passBusy: AbortController | null = null;
@@ -729,9 +730,9 @@ async function checkPass(): Promise<void> {
     renderPass(await checkPassword(input.value, fetchRange(signal)), false);
   } catch (e) {
     if ((e as Error).name === "AbortError" && passBusy.signal.aborted) return;
-    $("#pass-heading").textContent = "No result";
+    $("#pass-heading").textContent = "Not checked";
     const timedOut = (e as Error).name === "TimeoutError";
-    $("#pass-sub").textContent = "Nothing was matched. Your password itself never left this page.";
+    $("#pass-sub").textContent = "Your password itself never left this page.";
     renderFailure(
       $("#pass-out"),
       timedOut ? "Have I Been Pwned took too long" : "The check didn’t work",
@@ -766,6 +767,14 @@ function selectTab(which: Tab, focus = false): void {
     if (on && focus) b.focus();
   }
   document.body.dataset.tab = which;
+  // The closing call to action and the open question follow the tab, so the password tab isn't framed as a header scan.
+  const go = document.querySelector<HTMLAnchorElement>(".foot-go");
+  if (go) {
+    go.href = which === "pass" ? "#password" : which === "mail" ? "#email" : "#scan";
+    go.querySelector("span")!.textContent = which === "pass" ? "Check a password" : which === "mail" ? "Check email records" : "Scan a site";
+  }
+  const faq = document.querySelector<HTMLDetailsElement>(which === "pass" ? "#faq-password" : ".faq details");
+  if (faq) faq.open = true;
   // Leaving the password tab clears the field, so a typed password never sits in a hidden input.
   if (which !== "pass") clearPassword();
 }

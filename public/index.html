@@ -188,7 +188,7 @@
         <summary>Is the email I paste sent anywhere?<span class="pm" aria-hidden="true"></span></summary>
         <div class="answer"><div><p>No. Header reading runs in this page. Domain checks send only the domain name, straight from your browser to a public DNS resolver.</p></div></div>
       </details>
-      <details name="faq">
+      <details name="faq" id="faq-password">
         <summary>Is the password I check sent anywhere?<span class="pm" aria-hidden="true"></span></summary>
         <div class="answer"><div><p>No. Your browser turns it into a SHA-1 hash and sends only the first 5 of the hash’s 40 characters to Have I Been Pwned. The answer comes back as every known hash starting with those 5, and the match is made on this page. Neither our server nor theirs sees the password or the full hash.</p></div></div>
       </details>

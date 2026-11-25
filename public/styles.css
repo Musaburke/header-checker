@@ -554,10 +554,11 @@ body[data-tab="pass"] .how { display: none; }
 .pw-ledger h3, .pw-next h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
 .pw-ledger .ledger li { align-items: center; }
 .pw-ledger .ledger li span:first-child { white-space: normal; overflow-wrap: anywhere; }
-.pw-ledger code { font-size: 0.875rem; background: var(--tile-3); padding: 1px 6px; border-radius: 3px; margin-left: 4px; }
+.pw-ledger code { white-space: nowrap; display: inline-block; font-size: 0.875rem; background: var(--tile-3); padding: 1px 6px; border-radius: 3px; margin-left: 4px; }
 .pw-ledger .chip { padding: 2px 10px; margin: 0; font-size: 0.875rem; }
 
-.pw-explain { padding: 0 var(--margin); margin-bottom: var(--gap); }
+.pw-explain { padding: 0 var(--margin); margin: 96px 0 var(--gap); }
+.pw-explain-top { margin-bottom: 24px; }
 .pw-steps { gap: 10px var(--gap); grid-template-rows: auto auto 1fr; }
 .pw-step { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 10px; align-content: start; }
 .pw-step-1 { grid-column: 1 / 5; }
@@ -624,4 +625,5 @@ body[data-tab="pass"] .how { display: none; }
   .nav { flex-wrap: wrap; row-gap: 0; }
   .nav nav { width: 100%; justify-content: space-between; margin: 0 -7px; width: calc(100% + 14px); }
   .pw-after { margin-top: 28px; }
+  .pw-explain { margin-top: 64px; }
 }
