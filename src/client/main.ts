@@ -773,6 +773,8 @@ function selectTab(which: Tab, focus = false): void {
     go.href = which === "pass" ? "#password" : which === "mail" ? "#email" : "#scan";
     go.querySelector("span")!.textContent = which === "pass" ? "Check a password" : which === "mail" ? "Check email records" : "Scan a site";
   }
+  const line = document.querySelector("#foot-line");
+  if (line) line.textContent = which === "pass" ? "Your password never leaves this page." : "Most of these fixes are one line in one file.";
   const faq = document.querySelector<HTMLDetailsElement>(which === "pass" ? "#faq-password" : ".faq details");
   if (faq) faq.open = true;
   // Leaving the password tab clears the field, so a typed password never sits in a hidden input.

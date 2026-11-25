@@ -567,7 +567,7 @@ body[data-tab="pass"] .how { display: none; }
 .pw-step .stage-tile { min-height: 300px; margin-bottom: 6px; }
 .pw-step h3 { font-size: 1.375rem; font-weight: 600; letter-spacing: -0.02em; }
 .pw-step > p { max-width: 42ch; }
-.pw-step-1 .stage-tile { background: var(--tile-2); justify-content: space-between; }
+.pw-step-1 .stage-tile { background: var(--tile-2); gap: 18px; }
 .pw-step-2 .stage-tile { background: var(--field); color: var(--field-ink); }
 .pw-step-3 .stage-tile { color: var(--on-status); }
 .pw-step-3 .stage-tile[data-band="fail"] { background: var(--fail); }
@@ -596,7 +596,9 @@ body[data-tab="pass"] .how { display: none; }
 .pw-list code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pw-list b { font-weight: 600; }
 .pw-list li.mine { background: var(--field-ink); color: var(--ink); padding: 12px; font-size: 0.9375rem; }
-.pw-list li.miss code { color: var(--muted); }
+.pw-list li.miss { background: transparent; color: var(--on-status); outline: 2px dashed var(--field-ink); outline-offset: -2px; }
+.pw-list li.miss code { opacity: 0.7; }
+body[data-tab="pass"] #faq-password, body[data-tab="pass"] #faq-notfound { order: -1; }
 
 .pw-after { margin-top: 40px; }
 .pw-next { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: 14px 24px; align-items: start; }

@@ -188,6 +188,10 @@
         <summary>Is the email I paste sent anywhere?<span class="pm" aria-hidden="true"></span></summary>
         <div class="answer"><div><p>No. Header reading runs in this page. Domain checks send only the domain name, straight from your browser to a public DNS resolver.</p></div></div>
       </details>
+      <details name="faq" id="faq-notfound">
+        <summary>Does “not found” mean my password is safe?<span class="pm" aria-hidden="true"></span></summary>
+        <div class="answer"><div><p>No. It means this exact password isn’t in Have I Been Pwned’s breach data. A short or predictable one can still be guessed. Make it long, such as three random words, or let a password manager make it.</p></div></div>
+      </details>
       <details name="faq" id="faq-password">
         <summary>Is the password I check sent anywhere?<span class="pm" aria-hidden="true"></span></summary>
         <div class="answer"><div><p>No. Your browser turns it into a SHA-1 hash and sends only the first 5 of the hash’s 40 characters to Have I Been Pwned. The answer comes back as every known hash starting with those 5, and the match is made on this page. Neither our server nor theirs sees the password or the full hash.</p></div></div>
@@ -214,7 +218,7 @@
 
 <footer class="board foot">
   <div class="tile foot-statement">
-    <p>Most of these fixes are one line in one file.</p>
+    <p id="foot-line">Most of these fixes are one line in one file.</p>
     <p class="small">Free to use. No accounts, no tracking, scans not stored.</p>
   </div>
   <nav class="tile foot-nav" aria-label="Footer">
@@ -225,7 +229,7 @@
     <a href="/how.html">How it works</a>
   </nav>
   <div class="tile foot-sources">
-    <p>Every rule comes from MDN, OWASP, NIST or an RFC.</p>
+    <p>Every rule is sourced: MDN, OWASP, NIST, the NCSC and the RFCs.</p>
     <a href="/how.html#sources">See the sources</a>
   </div>
   <div class="tile foot-mark" aria-hidden="true"><span>Header Audit</span></div>
