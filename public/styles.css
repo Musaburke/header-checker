@@ -531,3 +531,97 @@ code, pre { font-family: var(--code); }
 .route-also { margin-top: 14px; font-size: 0.9375rem; color: var(--muted); font-weight: 500; }
 body[data-tab="mail"] .how { display: none; }
 @media (max-width: 900px) { .tile-paste { position: static; } }
+
+/* ---------- Password breach check ---------- */
+body[data-tab="pass"] .how { display: none; }
+.pw-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+.pw-wrap input { width: 100%; padding-right: 96px; }
+.pw-show {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  min-height: 44px; min-width: 72px; padding: 0 14px; border: 0; border-radius: 4px;
+  background: var(--field-2); color: var(--field-ink); font-weight: 500; font-size: 1rem;
+  transition: background-color var(--t-hover) ease, transform var(--t-press) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) { .pw-show:hover { background: #cfd2d5; } }
+.pw-show:active { transform: translateY(-50%) scale(0.96); }
+.pw-show:focus-visible { outline-color: var(--field-ink); }
+
+.pw-verdict { grid-column: 1 / 6; }
+.pw-count { font-size: clamp(3.25rem, 1.6rem + 3.6vw, 5.5rem); font-weight: 600; letter-spacing: -0.05em; line-height: 0.9; overflow: hidden; padding-bottom: 0.06em; }
+.pw-count span { display: inline-block; }
+.pw-advice { font-size: 1.125rem; font-weight: 500; margin-top: 4px; max-width: 30ch; }
+.pw-ledger { grid-column: 6 / 13; display: flex; flex-direction: column; gap: 14px; }
+.pw-ledger h3, .pw-next h3 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+.pw-ledger .ledger li { align-items: center; }
+.pw-ledger .ledger li span:first-child { white-space: normal; overflow-wrap: anywhere; }
+.pw-ledger code { font-size: 0.875rem; background: var(--tile-3); padding: 1px 6px; border-radius: 3px; margin-left: 4px; }
+.pw-ledger .chip { padding: 2px 10px; margin: 0; font-size: 0.875rem; }
+
+.pw-explain { padding: 0 var(--margin); margin-bottom: var(--gap); }
+.pw-steps { gap: 10px var(--gap); grid-template-rows: auto auto 1fr; }
+.pw-step { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 10px; align-content: start; }
+.pw-step-1 { grid-column: 1 / 5; }
+.pw-step-2 { grid-column: 5 / 9; }
+.pw-step-3 { grid-column: 9 / 13; }
+.pw-step .stage-tile { min-height: 300px; margin-bottom: 6px; }
+.pw-step h3 { font-size: 1.375rem; font-weight: 600; letter-spacing: -0.02em; }
+.pw-step > p { max-width: 42ch; }
+.pw-step-1 .stage-tile { background: var(--tile-2); justify-content: space-between; }
+.pw-step-2 .stage-tile { background: var(--field); color: var(--field-ink); }
+.pw-step-3 .stage-tile { color: var(--on-status); }
+.pw-step-3 .stage-tile[data-band="fail"] { background: var(--fail); }
+.pw-step-3 .stage-tile[data-band="pass"] { background: var(--pass); }
+
+.pw-flow { display: flex; flex-direction: column; gap: 10px; }
+.pw-in { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #fff; color: var(--field-ink); border-radius: 4px; padding: 12px 14px; font-size: 0.9375rem; font-weight: 500; }
+.pw-in code { font-size: 1.125rem; font-weight: 600; }
+.pw-arrow { font-size: 0.9375rem; color: var(--muted); padding-left: 20px; position: relative; }
+.pw-arrow::before { content: ""; position: absolute; left: 2px; top: 0.35em; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 8px solid var(--muted); }
+.pw-hash { display: flex; flex-wrap: wrap; gap: 4px; font-size: clamp(1.125rem, 0.8rem + 0.7vw, 1.5rem); line-height: 1.3; }
+.pw-hash code { border-radius: 4px; padding: 6px 8px; }
+.pw-pre { background: var(--fail); color: var(--on-status); font-weight: 600; }
+.pw-suf { background: var(--tile-3); color: var(--ink); }
+.pw-key { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 0.9375rem; color: var(--muted); }
+.pw-dot { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.pw-dot.pre { background: var(--fail); }
+.pw-dot.suf { background: var(--tile-3); margin-left: 8px; }
+
+.pw-req { margin: 0; background: #fff; color: var(--field-ink); border-radius: 4px; padding: 14px; font-size: 0.9375rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pw-req code { font-family: var(--code); }
+.pw-step-2 .mini li { background: var(--field-2); }
+
+.pw-list { display: flex; flex-direction: column; gap: 4px; }
+.pw-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 4px; background: rgba(0, 0, 0, 0.12); font-size: 0.875rem; }
+.pw-list code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-list b { font-weight: 600; }
+.pw-list li.mine { background: var(--field-ink); color: var(--ink); padding: 12px; font-size: 0.9375rem; }
+.pw-list li.miss code { color: var(--muted); }
+
+.pw-after { margin-top: 40px; }
+.pw-next { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: 14px 24px; align-items: start; }
+.pw-next .more { grid-column: 2; justify-self: start; font-size: 1rem; }
+.pw-tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+.pw-tips li { background: var(--tile-2); border-radius: 4px; padding: 16px; }
+.pw-tips b { display: block; font-weight: 600; font-size: 1.125rem; letter-spacing: -0.01em; margin-bottom: 4px; }
+.pw-tips p { font-size: 1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .js .pw-count span { animation: letter 1100ms var(--ease-expo) both 120ms; }
+}
+@media (max-width: 900px) {
+  .pw-verdict { grid-column: 1 / -1; min-height: 0; }
+  .pw-ledger { grid-column: 1 / -1; }
+  .pw-step-1, .pw-step-2, .pw-step-3 { grid-column: 1 / -1; }
+  .pw-steps { gap: 10px; grid-template-rows: none; }
+  .pw-step { grid-row: auto; grid-template-rows: none; margin-bottom: 18px; }
+  .pw-step .stage-tile { min-height: 0; }
+  .pw-next { grid-template-columns: 1fr; }
+  .pw-next .more { grid-column: 1; }
+  .pw-tips { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .pw-verdict { flex-direction: column !important; align-items: flex-start !important; gap: 20px !important; }
+  .pw-count { font-size: clamp(2.75rem, 13vw, 4rem); }
+  .nav { flex-wrap: wrap; row-gap: 0; }
+  .nav nav { width: 100%; justify-content: space-between; margin: 0 -7px; width: calc(100% + 14px); }
+  .pw-after { margin-top: 28px; }
+}

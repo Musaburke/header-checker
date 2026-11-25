@@ -7,6 +7,7 @@ import { dohMx, dohTxt } from "../shared/dns";
 import { analyseHeaders, MAX_INPUT, type PhishReport } from "../shared/phish";
 import type { Level } from "../shared/csp";
 import type { ScanError, ScanFacts } from "../shared/types";
+import { checkPassword, MAX_PASSWORD, MAX_REPLY_BYTES, rangeUrl, type PwnedResult } from "../shared/pwned";
 
 document.documentElement.classList.add("js");
 
@@ -541,27 +542,238 @@ function renderPhish(r: PhishReport, sample: boolean): void {
   out.replaceChildren(...parts);
 }
 
+// ---------- Password breach check ----------
+
+const num = new Intl.NumberFormat("en-GB");
+const times = (n: number) => `${num.format(n)} time${n === 1 ? "" : "s"}`;
+
+function clearPassword(): void {
+  const input = document.querySelector<HTMLInputElement>("#pass-input");
+  if (!input) return;
+  input.value = "";
+  input.type = "password";
+  const show = document.querySelector("#pass-show");
+  show?.setAttribute("aria-pressed", "false");
+  if (show) show.textContent = "Show";
+}
+
+/** The one network call: the 5-character prefix, no cookies, no referrer, nothing cached. */
+function fetchRange(signal: AbortSignal) {
+  return async (prefix: string): Promise<string> => {
+    const res = await fetch(rangeUrl(prefix), {
+      method: "GET",
+      headers: { "Add-Padding": "true" },
+      mode: "cors",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+      signal,
+    });
+    if (!res.ok) throw new Error(`Have I Been Pwned answered ${res.status}. Try again in a moment.`);
+    const len = Number(res.headers.get("content-length") ?? 0);
+    if (len > MAX_REPLY_BYTES) throw new Error("The reply was far larger than a real one.");
+    return res.text();
+  };
+}
+
+function hashCells(r: PwnedResult, example: boolean): HTMLElement {
+  // The suffix is set in groups of five so it reads like the prefix and wraps cleanly on a phone.
+  const groups = r.suffix.match(/.{1,5}/g) ?? [r.suffix];
+  return h(
+    "div",
+    { class: "pw-flow" },
+    h("p", { class: "pw-in" }, h("span", {}, example ? "Typed" : "Your password"), example ? h("code", {}, "password") : h("code", { "aria-label": "hidden" }, "••••••••••")),
+    h("p", { class: "pw-arrow" }, "SHA-1 gives 40 characters"),
+    h(
+      "p",
+      { class: "pw-hash", "aria-label": `SHA-1 hash: first five characters ${r.prefix}, then 35 more` },
+      h("code", { class: "pw-pre" }, r.prefix),
+      groups.map((g) => h("code", { class: "pw-suf" }, g)),
+    ),
+  );
+}
+
+function renderPass(r: PwnedResult, example: boolean): void {
+  const found = r.count > 0;
+  $("#pass-heading").textContent = example ? "Example: the password “password”" : found ? "This password has leaked" : "Not in the breach data";
+  $("#pass-sub").replaceChildren(
+    example
+      ? h("span", {}, h("b", {}, "Example check"), `, taken ${dateFmt.format(new Date(r.checkedAt))}. Check your own above.`)
+      : h("span", {}, "Checked just now. Only ", h("b", {}, r.prefix), " left this page."),
+  );
+
+  const verdict = h(
+    "div",
+    { class: "grade pw-verdict", "data-band": found ? "fail" : "pass", "data-ui": true },
+    h("p", { class: "pw-count" }, h("span", {}, num.format(r.count))),
+    h(
+      "div",
+      {},
+      h("p", { class: "grade-score" }, found ? `${r.count === 1 ? "time" : "times"} in breach data` : "times in breach data"),
+      h("p", { class: "pw-advice" }, found ? "Stop using it, everywhere it’s used." : "Not in the data. That alone doesn’t make it strong."),
+    ),
+  );
+
+  const left = (what: string, value: string | null, sent: boolean) =>
+    h("li", {}, h("span", {}, what, value ? h("code", {}, value) : null), h("b", { class: "chip", "data-level": sent ? "info" : "pass" }, sent ? "Sent" : "Stayed here"));
+  const ledger = h(
+    "div",
+    { class: "tile pw-ledger", "data-ui": true },
+    h("h3", {}, "What left this page"),
+    h(
+      "ul",
+      { class: "ledger" },
+      left("The password", null, false),
+      left("Its full SHA-1 hash", null, false),
+      left("The last 35 characters ", r.suffix.slice(0, 6) + "…", false),
+      left("The first 5 characters ", r.prefix, true),
+      left("A request for padding ", "Add-Padding: true", true),
+    ),
+    h("p", { class: "ledger-note" }, "Sent to Have I Been Pwned’s Pwned Passwords service, straight from your browser. Our server isn’t involved."),
+  );
+
+  const step1 = h(
+    "li",
+    { class: "pw-step pw-step-1" },
+    h("div", { class: "stage-tile", "data-ui": true }, hashCells(r, example), h("p", { class: "pw-key" }, h("span", { class: "pw-dot pre" }), "Sent", h("span", { class: "pw-dot suf" }), "Never leaves")),
+    h("h3", {}, "Hashed on this device"),
+    h("p", {}, "SHA-1 turns any password into 40 characters. The same password always gives the same hash, so it can be looked up without being seen."),
+  );
+
+  const step2 = h(
+    "li",
+    { class: "pw-step pw-step-2" },
+    h(
+      "div",
+      { class: "stage-tile", "data-ui": true },
+      h("pre", { class: "pw-req" }, h("code", {}, `GET /range/${r.prefix}\nHost: api.pwnedpasswords.com\nAdd-Padding: true`)),
+      h(
+        "ul",
+        { class: "mini" },
+        h("li", {}, h("span", {}, "Possible prefixes"), h("b", {}, "1,048,576")),
+        h("li", {}, h("span", {}, `Real hashes under ${r.prefix}`), h("b", {}, num.format(r.real))),
+        h("li", {}, h("span", {}, "Padding lines added"), h("b", {}, num.format(r.padding))),
+      ),
+    ),
+    h("h3", {}, "Five characters sent"),
+    h("p", {}, `${num.format(r.real)} known passwords share this prefix, so it can’t say which one you typed. Padding keeps every reply about the same size.`),
+  );
+
+  const rows = r.window.map((w) =>
+    h(
+      "li",
+      { class: w.mine ? (w.count ? "mine hit" : "mine miss") : "" },
+      h("code", {}, w.suffix),
+      h("b", {}, w.mine && !w.count ? "Yours: not here" : num.format(w.count)),
+    ),
+  );
+  const step3 = h(
+    "li",
+    { class: "pw-step pw-step-3" },
+    h("div", { class: "stage-tile", "data-band": found ? "fail" : "pass", "data-ui": true }, h("ul", { class: "pw-list", "aria-label": "Suffixes near yours in the reply" }, rows)),
+    h("h3", {}, "Matched on this page"),
+    h("p", {}, found ? `Your last 35 characters were in the reply, seen ${times(r.count)}. Only this page knows which line was yours.` : `${num.format(r.returned)} lines came back and none matched yours. Only this page knows that.`),
+  );
+
+  const steps = h("ol", { class: "stages pw-steps" }, step1, step2, step3);
+
+  const advice = found
+    ? [
+        ["Change it now", "On every account that uses it, starting with your email, which can reset all the others."],
+        ["One password per site", "A password manager makes and remembers a different one for each."],
+        ["Turn on two-step verification", "A leaked password alone then isn’t enough to get in."],
+      ]
+    : [
+        ["Not found isn’t a pass", "It means no breach in this data held it. A short or guessable password can still be cracked."],
+        ["Make it long", "Three random words is a good start. A password manager can make one for you."],
+        ["Use it once", "If one site leaks it, nothing else falls with it."],
+      ];
+  const next = h(
+    "div",
+    { class: "tile pw-next" },
+    h("h3", {}, found ? "What to do now" : "Keep it that way"),
+    h("ul", { class: "pw-tips" }, advice.map(([t, d]) => h("li", {}, h("b", {}, t), h("p", {}, d)))),
+    h("a", { class: "more", href: "/how.html#password" }, "How the check works, with sources"),
+  );
+
+  rise([verdict, ledger, step1, step2, step3, next]);
+  $("#pass-out").replaceChildren(h("div", { class: "board summary" }, verdict, ledger), h("div", { class: "pw-explain" }, steps), h("div", { class: "board pw-after" }, next));
+}
+
+let passBusy: AbortController | null = null;
+
+async function checkPass(): Promise<void> {
+  const input = $("#pass-input") as HTMLInputElement;
+  const err = $("#pass-error");
+  const btn = $("#pass-form .go") as HTMLButtonElement;
+  err.hidden = true;
+  input.removeAttribute("aria-invalid");
+  if (!input.value) {
+    err.textContent = "Type a password to check.";
+    err.hidden = false;
+    input.setAttribute("aria-invalid", "true");
+    input.focus();
+    return;
+  }
+  passBusy?.abort();
+  passBusy = new AbortController();
+  const signal = AbortSignal.any([passBusy.signal, AbortSignal.timeout(10_000)]);
+  const panel = $("#panel-pass");
+  panel.classList.add("busy");
+  panel.setAttribute("aria-busy", "true");
+  btn.disabled = true;
+  btn.textContent = "Checking…";
+  $("#pass-sub").textContent = "Hashing, then asking for the first 5 characters…";
+  try {
+    // The value is read straight into the check and not kept anywhere else.
+    renderPass(await checkPassword(input.value, fetchRange(signal)), false);
+  } catch (e) {
+    if ((e as Error).name === "AbortError" && passBusy.signal.aborted) return;
+    $("#pass-heading").textContent = "No result";
+    const timedOut = (e as Error).name === "TimeoutError";
+    $("#pass-sub").textContent = "Nothing was matched. Your password itself never left this page.";
+    renderFailure(
+      $("#pass-out"),
+      timedOut ? "Have I Been Pwned took too long" : "The check didn’t work",
+      e instanceof TypeError ? "We couldn’t reach Have I Been Pwned. Check your connection and try again." : e instanceof Error ? e.message : "Try again in a moment.",
+    );
+  } finally {
+    panel.classList.remove("busy");
+    panel.removeAttribute("aria-busy");
+    btn.disabled = false;
+    btn.textContent = "Check password";
+  }
+}
+
 // ---------- Tabs ----------
 
-function selectTab(which: "web" | "mail", focus = false): void {
-  const web = which === "web";
-  const tw = $("#tab-web");
-  const tm = $("#tab-mail");
-  tw.setAttribute("aria-selected", String(web));
-  tm.setAttribute("aria-selected", String(!web));
-  tw.tabIndex = web ? 0 : -1;
-  tm.tabIndex = web ? -1 : 0;
-  ($("#web-form") as HTMLFormElement).hidden = !web;
-  ($("#mail-form") as HTMLFormElement).hidden = web;
-  $("#panel-web").hidden = !web;
-  $("#panel-mail").hidden = web;
+type Tab = "web" | "mail" | "pass";
+const TABS: Array<{ tab: Tab; button: string; form: string; panel: string }> = [
+  { tab: "web", button: "#tab-web", form: "#web-form", panel: "#panel-web" },
+  { tab: "mail", button: "#tab-mail", form: "#mail-form", panel: "#panel-mail" },
+  { tab: "pass", button: "#tab-pass", form: "#pass-form", panel: "#panel-pass" },
+];
+const tabOf = (b: HTMLElement): Tab => TABS.find((t) => t.button === `#${b.id}`)?.tab ?? "web";
+
+function selectTab(which: Tab, focus = false): void {
+  for (const t of TABS) {
+    const on = t.tab === which;
+    const b = $(t.button);
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+    ($(t.form) as HTMLFormElement).hidden = !on;
+    $(t.panel).hidden = !on;
+    if (on && focus) b.focus();
+  }
   document.body.dataset.tab = which;
-  if (focus) (web ? $("#tab-web") : $("#tab-mail")).focus();
+  // Leaving the password tab clears the field, so a typed password never sits in a hidden input.
+  if (which !== "pass") clearPassword();
 }
 
 function routeFromHash(): void {
   const hash = location.hash.slice(1);
   if (hash === "email" || hash === "phish") selectTab("mail");
+  else if (hash === "password") selectTab("pass");
   else if (hash === "scan" || hash === "") selectTab(new URL(location.href).searchParams.has("domain") ? "mail" : "web");
 }
 
@@ -580,8 +792,8 @@ async function start(): Promise<void> {
   watchEntrances();
   const tabs = $(".tabs");
   for (const t of tabs.querySelectorAll<HTMLButtonElement>("[role=tab]")) {
-    t.addEventListener("click", () => selectTab(t.id === "tab-web" ? "web" : "mail"));
-    t.addEventListener("keydown", (e) => arrowTabs(e, tabs, (b) => selectTab(b.id === "tab-web" ? "web" : "mail")));
+    t.addEventListener("click", () => selectTab(tabOf(t)));
+    t.addEventListener("keydown", (e) => arrowTabs(e, tabs, (b) => selectTab(tabOf(b))));
   }
   $("#web-form").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -591,6 +803,19 @@ async function start(): Promise<void> {
     e.preventDefault();
     void checkMail(($("#mail-domain") as HTMLInputElement).value);
   });
+  $("#pass-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    void checkPass();
+  });
+  const show = $("#pass-show");
+  show.addEventListener("click", () => {
+    const input = $("#pass-input") as HTMLInputElement;
+    const on = input.type === "password";
+    input.type = on ? "text" : "password";
+    show.setAttribute("aria-pressed", String(on));
+    show.textContent = on ? "Hide" : "Show";
+  });
+  ($("#pass-input") as HTMLInputElement).maxLength = MAX_PASSWORD;
   const text = $("#phish-text") as HTMLTextAreaElement;
   text.maxLength = MAX_INPUT;
   $("#phish-form").addEventListener("submit", (e) => {
@@ -611,7 +836,13 @@ async function start(): Promise<void> {
   const wantUrl = params.get("url");
   const wantDomain = params.get("domain");
 
-  const [web, mail] = await Promise.all([loadExample<ScanFacts>("/examples/github.json"), loadExample<EmailReport>("/examples/github-email.json")]);
+  const [web, mail, pass] = await Promise.all([
+    loadExample<ScanFacts>("/examples/github.json"),
+    loadExample<EmailReport>("/examples/github-email.json"),
+    loadExample<PwnedResult>("/examples/password.json"),
+  ]);
+  if (pass) renderPass(pass, true);
+  else $("#pass-sub").textContent = "Check a password above to see if it has been in a breach.";
   if (wantUrl) {
     ($("#web-url") as HTMLInputElement).value = wantUrl.slice(0, 2048);
     void scanWeb(wantUrl.slice(0, 2048));

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Header Audit: security headers and email checker</title>
-<meta name="description" content="Grade a website's security headers and Content-Security-Policy, with the exact fix for Cloudflare, Netlify, nginx and Apache. Check a domain's SPF, DKIM and DMARC, and read a suspicious email's headers in your browser.">
+<title>Header Audit: security headers, email and password checker</title>
+<meta name="description" content="Grade a website's security headers and Content-Security-Policy, with the exact fix for Cloudflare, Netlify, nginx and Apache. Check a domain's SPF, DKIM and DMARC, read a suspicious email's headers, and see if a password has been in a breach without sending it.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#18191b">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -21,6 +21,7 @@
   <nav aria-label="Main">
     <a href="/#scan">Website</a>
     <a href="/#email">Email</a>
+    <a href="/#password">Password</a>
     <a href="/how.html">How it works</a>
   </nav>
 </header>
@@ -31,12 +32,13 @@
       <h1 id="title">Header<br> Audit</h1>
     </div>
     <div class="tile tile-statement" data-in>
-      <p>Paste a website and every security header is graded, each with the line that fixes it. Or check a domain’s email records and read a suspicious email’s headers.</p>
+      <p>Paste a website and every security header is graded, each with the line that fixes it. Check a domain’s email records, or see if a password has leaked without sending it.</p>
     </div>
     <div class="tile tile-tool" id="scan" data-in>
       <div class="tabs" role="tablist" aria-label="What to check">
         <button type="button" role="tab" id="tab-web" aria-controls="panel-web" aria-selected="true">Website</button>
         <button type="button" role="tab" id="tab-mail" aria-controls="panel-mail" aria-selected="false" tabindex="-1">Email</button>
+        <button type="button" role="tab" id="tab-pass" aria-controls="panel-pass" aria-selected="false" tabindex="-1">Password</button>
       </div>
       <form id="web-form" class="ask" novalidate>
         <label for="web-url">Website address</label>
@@ -55,6 +57,18 @@
         </div>
         <p class="hint" id="mail-hint">Looked up from your browser over encrypted DNS. Or <a href="#phish">read an email’s headers</a>.</p>
         <p class="error" id="mail-error" role="alert" hidden></p>
+      </form>
+      <form id="pass-form" class="ask" novalidate hidden>
+        <label for="pass-input">Password</label>
+        <div class="field">
+          <div class="pw-wrap">
+            <input id="pass-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="1024" aria-describedby="pass-hint pass-error" data-1p-ignore data-lpignore="true" data-bwignore required>
+            <button type="button" class="pw-show" id="pass-show" aria-controls="pass-input" aria-pressed="false">Show</button>
+          </div>
+          <button type="submit" class="go">Check password</button>
+        </div>
+        <p class="hint" id="pass-hint">Hashed on this device. Only the first 5 of its 40 hash characters are sent.</p>
+        <p class="error" id="pass-error" role="alert" hidden></p>
       </form>
       <noscript><p class="hint">Scanning needs JavaScript. <a href="/how.html">How it works</a> explains every check.</p></noscript>
     </div>
@@ -95,6 +109,16 @@
       </form>
       <div id="phish-out" class="phish-out" aria-live="polite"></div>
     </div>
+  </section>
+
+  <section id="panel-pass" class="results" role="tabpanel" aria-labelledby="pass-heading" hidden>
+    <div class="board results-head">
+      <div class="tile tile-head">
+        <h2 id="pass-heading">Password check</h2>
+        <p class="sub" id="pass-sub">Loading the example check…</p>
+      </div>
+    </div>
+    <div id="pass-out"></div>
   </section>
 
   <section class="how" aria-labelledby="how-heading">
@@ -165,6 +189,10 @@
         <div class="answer"><div><p>No. Header reading runs in this page. Domain checks send only the domain name, straight from your browser to a public DNS resolver.</p></div></div>
       </details>
       <details name="faq">
+        <summary>Is the password I check sent anywhere?<span class="pm" aria-hidden="true"></span></summary>
+        <div class="answer"><div><p>No. Your browser turns it into a SHA-1 hash and sends only the first 5 of the hash’s 40 characters to Have I Been Pwned. The answer comes back as every known hash starting with those 5, and the match is made on this page. Neither our server nor theirs sees the password or the full hash.</p></div></div>
+      </details>
+      <details name="faq">
         <summary>Do you keep the sites I scan?<span class="pm" aria-hidden="true"></span></summary>
         <div class="answer"><div><p>Scans aren’t saved, and there are no accounts or trackers. Like any site on Cloudflare, requests show up in short-lived server logs.</p></div></div>
       </details>
@@ -193,10 +221,11 @@
     <a href="/#scan">Scan a website</a>
     <a href="/#email">Check email records</a>
     <a href="/#phish">Read email headers</a>
+    <a href="/#password">Check a password</a>
     <a href="/how.html">How it works</a>
   </nav>
   <div class="tile foot-sources">
-    <p>Every rule comes from MDN, OWASP or an RFC.</p>
+    <p>Every rule comes from MDN, OWASP, NIST or an RFC.</p>
     <a href="/how.html#sources">See the sources</a>
   </div>
   <div class="tile foot-mark" aria-hidden="true"><span>Header Audit</span></div>
