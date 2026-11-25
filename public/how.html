@@ -135,24 +135,24 @@
     <h2 id="sources-heading">Sources</h2>
     <div class="chapter-body">
       <ul class="sources" data-in>
-        <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html">OWASP SSRF Prevention Cheat Sheet</a><span>Allow-list schemes and ports, resolve and check every address, re-check redirects.</span></li>
-        <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html">OWASP HTTP Headers Cheat Sheet</a><span>Recommended values for every header graded here, and turning X-XSS-Protection off.</span></li>
-        <li><a href="https://owasp.org/www-project-secure-headers/">OWASP Secure Headers Project</a><span>Which headers to send and which to remove.</span></li>
-        <li><a href="https://www.w3.org/TR/CSP3/">W3C Content Security Policy Level 3</a><span>Directive fallback, nonces, hashes, 'strict-dynamic', multiple policies, meta limits.</span></li>
-        <li><a href="https://web.dev/articles/strict-csp">web.dev: Mitigate XSS with a strict CSP</a><span>Why nonce and hash policies beat allowlists.</span></li>
-        <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers">MDN: HTTP headers reference</a><span>Behaviour and browser support for each header, including obsolete X-Frame-Options ALLOW-FROM.</span></li>
-        <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie">MDN: Set-Cookie</a><span>Secure, HttpOnly, SameSite and the __Host- prefix.</span></li>
-        <li><a href="https://www.rfc-editor.org/rfc/rfc6797">RFC 6797: HTTP Strict Transport Security</a><span>max-age and includeSubDomains.</span></li>
-        <li><a href="https://hstspreload.org/">HSTS preload list</a><span>A year of max-age and includeSubDomains to be preloaded.</span></li>
-        <li><a href="https://www.rfc-editor.org/rfc/rfc6890">RFC 6890: Special-purpose IP address registries</a><span>The private and reserved ranges the scanner refuses.</span></li>
-        <li><a href="https://www.rfc-editor.org/rfc/rfc6052">RFC 6052</a>, <a href="https://www.rfc-editor.org/rfc/rfc3056">RFC 3056</a>, <a href="https://www.rfc-editor.org/rfc/rfc4380">RFC 4380</a><span>NAT64, 6to4 and Teredo: IPv6 forms that carry an IPv4 address.</span></li>
-        <li><a href="https://developers.cloudflare.com/workers/configuration/compatibility-flags/">Cloudflare Workers compatibility flags</a><span>global_fetch_strictly_public.</span></li>
-        <li><a href="https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/">Cloudflare Workers rate limiting</a><span>The per-visitor scan limit.</span></li>
-        <li><a href="https://www.rfc-editor.org/rfc/rfc7208">RFC 7208: SPF</a><span>Record syntax, the 10-lookup limit, ptr deprecated.</span></li>
-        <li><a href="https://www.rfc-editor.org/rfc/rfc7489">RFC 7489: DMARC</a><span>p, sp, pct, rua and alignment.</span></li>
-        <li><a href="https://www.rfc-editor.org/rfc/rfc6376">RFC 6376: DKIM</a> and <a href="https://www.rfc-editor.org/rfc/rfc8301">RFC 8301</a><span>Signatures and selectors; RFC 8301 says signers should use 2048-bit keys.</span></li>
-        <li><a href="https://www.rfc-editor.org/rfc/rfc8601">RFC 8601: Authentication-Results</a><span>How receivers record SPF, DKIM and DMARC results.</span></li>
-        <li><a href="https://www.rfc-editor.org/rfc/rfc5321">RFC 5321</a> and <a href="https://www.rfc-editor.org/rfc/rfc5322">RFC 5322</a><span>Received lines, Return-Path and the message header format.</span></li>
+        <li><div><a href="https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html">OWASP SSRF Prevention Cheat Sheet</a></div><span>Allow-list schemes and ports, resolve and check every address, re-check redirects.</span></li>
+        <li><div><a href="https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html">OWASP HTTP Headers Cheat Sheet</a></div><span>Recommended values for every header graded here, and turning X-XSS-Protection off.</span></li>
+        <li><div><a href="https://owasp.org/www-project-secure-headers/">OWASP Secure Headers Project</a></div><span>Which headers to send and which to remove.</span></li>
+        <li><div><a href="https://www.w3.org/TR/CSP3/">W3C Content Security Policy Level 3</a></div><span>Directive fallback, nonces, hashes, 'strict-dynamic', multiple policies, meta limits.</span></li>
+        <li><div><a href="https://web.dev/articles/strict-csp">web.dev: Mitigate XSS with a strict CSP</a></div><span>Why nonce and hash policies beat allowlists.</span></li>
+        <li><div><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers">MDN: HTTP headers reference</a></div><span>Behaviour and browser support for each header, including obsolete X-Frame-Options ALLOW-FROM.</span></li>
+        <li><div><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie">MDN: Set-Cookie</a></div><span>Secure, HttpOnly, SameSite and the __Host- prefix.</span></li>
+        <li><div><a href="https://www.rfc-editor.org/rfc/rfc6797">RFC 6797: HTTP Strict Transport Security</a></div><span>max-age and includeSubDomains.</span></li>
+        <li><div><a href="https://hstspreload.org/">HSTS preload list</a></div><span>A year of max-age and includeSubDomains to be preloaded.</span></li>
+        <li><div><a href="https://www.rfc-editor.org/rfc/rfc6890">RFC 6890: Special-purpose IP address registries</a></div><span>The private and reserved ranges the scanner refuses.</span></li>
+        <li><div><a href="https://www.rfc-editor.org/rfc/rfc6052">RFC 6052</a>, <a href="https://www.rfc-editor.org/rfc/rfc3056">RFC 3056</a>, <a href="https://www.rfc-editor.org/rfc/rfc4380">RFC 4380</a></div><span>NAT64, 6to4 and Teredo: IPv6 forms that carry an IPv4 address.</span></li>
+        <li><div><a href="https://developers.cloudflare.com/workers/configuration/compatibility-flags/">Cloudflare Workers compatibility flags</a></div><span>global_fetch_strictly_public.</span></li>
+        <li><div><a href="https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/">Cloudflare Workers rate limiting</a></div><span>The per-visitor scan limit.</span></li>
+        <li><div><a href="https://www.rfc-editor.org/rfc/rfc7208">RFC 7208: SPF</a></div><span>Record syntax, the 10-lookup limit, ptr deprecated.</span></li>
+        <li><div><a href="https://www.rfc-editor.org/rfc/rfc7489">RFC 7489: DMARC</a></div><span>p, sp, pct, rua and alignment.</span></li>
+        <li><div><a href="https://www.rfc-editor.org/rfc/rfc6376">RFC 6376: DKIM</a> and <a href="https://www.rfc-editor.org/rfc/rfc8301">RFC 8301</a></div><span>Signatures and selectors; RFC 8301 says signers should use 2048-bit keys.</span></li>
+        <li><div><a href="https://www.rfc-editor.org/rfc/rfc8601">RFC 8601: Authentication-Results</a></div><span>How receivers record SPF, DKIM and DMARC results.</span></li>
+        <li><div><a href="https://www.rfc-editor.org/rfc/rfc5321">RFC 5321</a> and <a href="https://www.rfc-editor.org/rfc/rfc5322">RFC 5322</a></div><span>Received lines, Return-Path and the message header format.</span></li>
       </ul>
       <a class="more" href="/#scan">Scan a site</a>
     </div>
