@@ -77,7 +77,7 @@ function heroExample(facts: ScanFacts): void {
     fix.replaceChildren(
       h("p", { class: "ex-label" }, "Top fix"),
       h("p", { class: "ex-plain" }, PLAIN[worst.id] ?? worst.stops),
-      h("p", { class: "ex-name" }, `${worst.name} · −${worst.cost} points`),
+      h("p", { class: "ex-name" }, worst.name, h("span", { class: "pts" }, `−${worst.cost} points`)),
     );
     fix.hidden = false;
   }
@@ -123,18 +123,23 @@ interface RowModel {
 let rowSeq = 0;
 let preferredPlatform: Platform = "header";
 
-/** Things to fix first, open; everything that passed folded into one row underneath. */
+/** Three separate sections, each with its own heading: what to fix, what passed, and (added by the caller) how it was checked. */
 function renderSplit(rows: RowModel[]): HTMLElement[] {
   const bad = rows.filter((r) => r.level === "fail" || r.level === "warn");
   const good = rows.filter((r) => r.level !== "fail" && r.level !== "warn");
   const out: HTMLElement[] = [];
-  if (bad.length) out.push(h("h3", { class: "group-h" }, `${bad.length} to fix`), renderRows(bad, []));
-  else out.push(h("p", { class: "all-good" }, "Nothing to fix."));
-  if (good.length) {
-    const fold = h("details", { class: "passed" }, h("summary", {}, `${good.length} passed`), renderRows(good, []));
-    out.push(fold);
-  }
+  out.push(
+    bad.length
+      ? h("section", { class: "res-section" }, h("h3", { class: "group-h" }, `${bad.length} to fix`), renderRows(bad, []))
+      : h("section", { class: "res-section" }, h("h3", { class: "group-h" }, "Nothing to fix"), h("p", { class: "all-good" }, "Every check got full marks.")),
+  );
+  if (good.length) out.push(h("section", { class: "res-section" }, h("h3", { class: "group-h" }, `${good.length} passed`), renderRows(good, [])));
   return out;
+}
+
+/** The "how we checked it" section: its own heading, content shown. */
+function infoSection(title: string, ...kids: HTMLElement[]): HTMLElement {
+  return h("section", { class: "res-section res-info" }, h("h3", { class: "group-h" }, title), h("div", { class: "info-box" }, kids));
 }
 
 function renderRows(rows: RowModel[], openIds: string[]): HTMLElement {
@@ -147,7 +152,7 @@ function renderRows(rows: RowModel[], openIds: string[]): HTMLElement {
       "button",
       { type: "button", class: "row-head", id: `${id}-head`, "aria-expanded": "false", "aria-controls": `${id}-body` },
       r.plain && (r.level === "fail" || r.level === "warn")
-        ? h("span", { class: "row-name" }, h("span", { class: "row-plain" }, r.plain), h("span", { class: "row-tech" }, `${r.name}${r.cost ? ` · −${r.cost} points` : ""}`))
+        ? h("span", { class: "row-name" }, h("span", { class: "row-plain" }, r.plain), h("span", { class: "row-tech" }, r.name, r.cost ? h("span", { class: "pts" }, `−${r.cost} points`) : null))
         : h("span", { class: "row-name" }, r.name),
       h("span", { class: "row-status" }, h("span", {}, r.status)),
       h("span", { class: `row-cost${r.cost ? "" : " zero"}` }, r.weight === undefined ? "" : r.cost ? `−${r.cost}` : r.weight ? "0" : "–"),
@@ -363,10 +368,8 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
       : h("span", {}, `Scanned ${new Date(facts.scannedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. `, h("b", {}, `${g.checks.filter((c) => c.weight).length} checks`), ", worth 100 points."),
   );
 
-  const route = h(
-    "details",
-    { class: "route" },
-    h("summary", {}, "The route we took"),
+  const route = infoSection(
+    "The route we took",
     h(
       "ol",
       { class: "hops" },
@@ -396,6 +399,8 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
   const side = [
     ring(graded.map((c) => ({ name: c.name, kept: 1 - c.cost / c.weight })), g.letter, band(g.letter)),
     h("p", { class: "side-score" }, `${g.score} of 100`),
+    h("p", { class: "ring-key" }, h("span", { class: "k k-kept" }), "Points kept", h("span", { class: "k k-lost" }), "Points lost"),
+    h("p", { class: "ring-note" }, "Each segment is one header."),
     h("p", { class: "side-counts" }, `${graded.filter((c) => c.cost).length} to fix · ${graded.filter((c) => !c.cost).length} passed`),
     scanAnother("Scan another site"),
   ];
@@ -491,10 +496,8 @@ function renderMail(r: EmailReport, example: boolean): void {
     ? h("div", { class: "provider-note" }, h("p", {}, h("b", {}, `${r.domain} is run by ${provider}.`), ` This checks whether someone could fake email from @${r.domain}. ${provider} sets these records, not you, so there’s nothing for you to change. It says nothing about your own inbox or account.`))
     : null;
   const core = r.checks.filter((c) => c.id !== "mx");
-  const looked = h(
-    "details",
-    { class: "route" },
-    h("summary", {}, "What we looked up"),
+  const looked = infoSection(
+    "What we looked up",
     h(
       "ul",
       { class: "ledger" },
@@ -508,6 +511,8 @@ function renderMail(r: EmailReport, example: boolean): void {
   const side = [
     ring(core.map((c) => ({ name: c.name, kept: c.level === "pass" ? 1 : c.level === "warn" ? 0.5 : 0 })), r.letter, band(r.letter)),
     h("p", { class: "side-verdict" }, r.verdict),
+    h("p", { class: "ring-key" }, h("span", { class: "k k-kept" }), "Passed", h("span", { class: "k k-lost" }), "Weak or missing"),
+    h("p", { class: "ring-note" }, "One segment each for SPF, DKIM and DMARC."),
     scanAnother("Check another domain"),
   ];
   const main = [...(note ? [note] : []), ...renderSplit(r.checks.map(emailToRow)), looked];

@@ -148,25 +148,25 @@
       <div class="group" data-in>
         <h3>Stop bad code</h3>
         <p class="group-intro">Control what can run, and what the site gives away.</p>
-        <details><summary><span class="g-plain">Only run scripts the site trusts</span><span class="g-meta">Content-Security-Policy · 25</span></summary><p>Lists where scripts, styles and images may come from. Anything else is blocked, so injected code can’t run. Example: <code>script-src 'self'</code></p></details>
-        <details><summary><span class="g-plain">Don’t guess what a file is</span><span class="g-meta">X-Content-Type-Options · 5</span></summary><p>Stops the browser treating an uploaded file as a script. Example: <code>nosniff</code></p></details>
-        <details><summary><span class="g-plain">Switch off unused features</span><span class="g-meta">Permissions-Policy · 5</span></summary><p>Turns off camera, mic and location for the site and anything it embeds. Example: <code>camera=()</code></p></details>
-        <details><summary><span class="g-plain">Don’t say what software runs</span><span class="g-meta">Server leaks · 5</span></summary><p>Hides version numbers like <code>nginx/1.18.0</code> that tell attackers which bugs to try.</p></details>
+        <details><summary><span class="g-plain">Only run scripts the site trusts</span><span class="g-meta">Content-Security-Policy<span class="pts">25 pts</span></span></summary><p>Lists where scripts, styles and images may come from. Anything else is blocked, so injected code can’t run. Example: <code>script-src 'self'</code></p></details>
+        <details><summary><span class="g-plain">Don’t guess what a file is</span><span class="g-meta">X-Content-Type-Options<span class="pts">5 pts</span></span></summary><p>Stops the browser treating an uploaded file as a script. Example: <code>nosniff</code></p></details>
+        <details><summary><span class="g-plain">Switch off unused features</span><span class="g-meta">Permissions-Policy<span class="pts">5 pts</span></span></summary><p>Turns off camera, mic and location for the site and anything it embeds. Example: <code>camera=()</code></p></details>
+        <details><summary><span class="g-plain">Don’t say what software runs</span><span class="g-meta">Server leaks<span class="pts">5 pts</span></span></summary><p>Hides version numbers like <code>nginx/1.18.0</code> that tell attackers which bugs to try.</p></details>
       </div>
       <div class="group" data-in>
         <h3>Keep the connection private</h3>
         <p class="group-intro">Make sure nobody in between can read or change it.</p>
-        <details><summary><span class="g-plain">Always use https</span><span class="g-meta">Strict-Transport-Security · 15</span></summary><p>The browser remembers to use https every time, so it can’t be pushed onto plain http. Example: <code>max-age=31536000</code></p></details>
-        <details><summary><span class="g-plain">Send plain http to https</span><span class="g-meta">HTTPS redirect · 10</span></summary><p>Someone typing the bare address is moved straight to the secure version.</p></details>
-        <details><summary><span class="g-plain">Protect login cookies</span><span class="g-meta">Cookie flags · 10</span></summary><p><code>Secure</code>, <code>HttpOnly</code> and <code>SameSite</code> keep cookies off plain connections, away from scripts and off forged requests.</p></details>
-        <details><summary><span class="g-plain">Don’t leak full addresses</span><span class="g-meta">Referrer-Policy · 5</span></summary><p>Stops full page addresses, which can hold tokens, going to every site you link to. Example: <code>strict-origin-when-cross-origin</code></p></details>
+        <details><summary><span class="g-plain">Always use https</span><span class="g-meta">Strict-Transport-Security<span class="pts">15 pts</span></span></summary><p>The browser remembers to use https every time, so it can’t be pushed onto plain http. Example: <code>max-age=31536000</code></p></details>
+        <details><summary><span class="g-plain">Send plain http to https</span><span class="g-meta">HTTPS redirect<span class="pts">10 pts</span></span></summary><p>Someone typing the bare address is moved straight to the secure version.</p></details>
+        <details><summary><span class="g-plain">Protect login cookies</span><span class="g-meta">Cookie flags<span class="pts">10 pts</span></span></summary><p><code>Secure</code>, <code>HttpOnly</code> and <code>SameSite</code> keep cookies off plain connections, away from scripts and off forged requests.</p></details>
+        <details><summary><span class="g-plain">Don’t leak full addresses</span><span class="g-meta">Referrer-Policy<span class="pts">5 pts</span></span></summary><p>Stops full page addresses, which can hold tokens, going to every site you link to. Example: <code>strict-origin-when-cross-origin</code></p></details>
       </div>
       <div class="group" data-in>
         <h3>Stop other sites misusing yours</h3>
         <p class="group-intro">Keep your pages, windows and files to yourself.</p>
-        <details><summary><span class="g-plain">Don’t load me in a hidden frame</span><span class="g-meta">Framing protection · 10</span></summary><p>Stops clickjacking. Set with <code>frame-ancestors</code> in the CSP or <code>X-Frame-Options: DENY</code>.</p></details>
-        <details><summary><span class="g-plain">Cut the link to popups</span><span class="g-meta">Cross-Origin-Opener-Policy · 5</span></summary><p>Pages this site opens can’t reach back into it. Example: <code>same-origin</code></p></details>
-        <details><summary><span class="g-plain">Keep files on this site</span><span class="g-meta">CORP + COEP · 3 + 2</span></summary><p>Stop other sites embedding your responses, and let the page isolate itself fully.</p></details>
+        <details><summary><span class="g-plain">Don’t load me in a hidden frame</span><span class="g-meta">Framing protection<span class="pts">10 pts</span></span></summary><p>Stops clickjacking. Set with <code>frame-ancestors</code> in the CSP or <code>X-Frame-Options: DENY</code>.</p></details>
+        <details><summary><span class="g-plain">Cut the link to popups</span><span class="g-meta">Cross-Origin-Opener-Policy<span class="pts">5 pts</span></span></summary><p>Pages this site opens can’t reach back into it. Example: <code>same-origin</code></p></details>
+        <details><summary><span class="g-plain">Keep files on this site</span><span class="g-meta">CORP + COEP<span class="pts">3 + 2 pts</span></span></summary><p>Stop other sites embedding your responses, and let the page isolate itself fully.</p></details>
       </div>
     </div>
   </section>

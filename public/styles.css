@@ -668,3 +668,15 @@ body[data-view="results"] .hero h1, body[data-view="results"] .lead { display: n
   .how-layout { grid-template-columns: 1fr; }
   .how-menu { position: static; margin-top: 32px; flex-direction: row; flex-wrap: wrap; }
 }
+
+/* Points sit in their own small tag, apart from the header name. */
+.pts { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: rgb(255 255 255 / 0.08); color: var(--ink); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
+.res-main { gap: 36px; }
+.res-section { display: flex; flex-direction: column; gap: 14px; }
+.res-section .group-h { margin: 0; font-size: 1.375rem; }
+.info-box { background: var(--surface); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.ring-key { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; color: #b3b9c1; }
+.ring-key .k { width: 14px; height: 6px; border-radius: 3px; display: inline-block; }
+.ring-key .k-kept { background: var(--accent); }
+.ring-key .k-lost { background: rgb(255 255 255 / 0.16); margin-left: 10px; }
+.ring-note { font-size: 0.8125rem; color: var(--muted); margin-top: -4px; }
