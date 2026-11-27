@@ -622,9 +622,19 @@ body[data-view="results"] .hero h1, body[data-view="results"] .lead { display: n
 .res-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .res-side { position: sticky; top: 88px; padding: 24px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .ring { width: 190px; height: 190px; }
-.ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
-.ring-track { stroke: rgb(255 255 255 / 0.08); }
-.ring-fill { stroke: var(--accent); }
+.ring-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ring circle { fill: none; stroke-width: 10; stroke-linecap: butt; }
+.ring-track { stroke: rgb(255 255 255 / 0.16); transition: stroke var(--t-hover) ease; }
+.ring-fill { stroke: var(--accent); transition: stroke var(--t-hover) ease; }
+.seg { cursor: default; outline: none; }
+.seg:hover .ring-track, .seg:focus-visible .ring-track { stroke: rgb(255 255 255 / 0.32); }
+.seg:hover .ring-fill, .seg:focus-visible .ring-fill { stroke: var(--accent-hover); }
+.seg:focus-visible .ring-track { stroke: var(--violet); }
+.ring-label { min-height: 2.6em; font-size: 0.875rem; color: #b3b9c1; max-width: 26ch; }
+@media (prefers-reduced-motion: no-preference) {
+  .js .seg { animation: seg-in 700ms var(--ease-out) both; animation-delay: calc(var(--i) * 45ms); }
+}
+@keyframes seg-in { from { opacity: 0; } }
 .ring-letter { font: 500 52px var(--font); letter-spacing: -0.05em; fill: var(--ink); }
 .ring-letter.band-pass { fill: var(--accent); }
 .side-score { font-size: 1.375rem; font-weight: 500; }
@@ -679,4 +689,3 @@ body[data-view="results"] .hero h1, body[data-view="results"] .lead { display: n
 .ring-key .k { width: 14px; height: 6px; border-radius: 3px; display: inline-block; }
 .ring-key .k-kept { background: var(--accent); }
 .ring-key .k-lost { background: rgb(255 255 255 / 0.16); margin-left: 10px; }
-.ring-note { font-size: 0.8125rem; color: var(--muted); margin-top: -4px; }

@@ -301,38 +301,51 @@ function arrowTabs(e: KeyboardEvent, list: HTMLElement, choose: (b: HTMLButtonEl
 
 // ---------- Results layout: cards on the left, a sticky summary on the right ----------
 
-/** A glass ring cut into one segment per check: each fills by the share of points kept, so a gap is a loss. */
-function ring(parts: Array<{ name: string; kept: number }>, letter: string, band: Level): SVGSVGElement {
+/** A ring of even pieces, one per check. Cyan is points kept, grey is points lost. Hover or tab to a piece and
+ *  the line under the ring names it. */
+function ring(parts: Array<{ name: string; kept: number; detail: string }>, letter: string, band: Level): HTMLElement {
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 120 120");
   svg.setAttribute("class", "ring");
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", `Grade ${letter}`);
-  const n = parts.length, gap = 3.2, r = 50, c = 2 * Math.PI * r, seg = c / n;
+  const n = parts.length, r = 50, c = 2 * Math.PI * r;
+  const gapDeg = n > 6 ? 3 : 4;
+  const segLen = (c * (360 / n - gapDeg)) / 360;
+  const hint = "Hover a piece to see its header.";
+  const label = h("p", { class: "ring-label", "aria-live": "polite" }, hint);
+  const arc = (cls: string, len: number, start: number) => {
+    const el = document.createElementNS(NS, "circle");
+    el.setAttribute("cx", "60"); el.setAttribute("cy", "60"); el.setAttribute("r", String(r));
+    el.setAttribute("class", cls);
+    el.setAttribute("stroke-dasharray", `${len} ${c}`);
+    el.setAttribute("transform", `rotate(${start} 60 60)`);
+    return el;
+  };
   parts.forEach((p, i) => {
-    const track = document.createElementNS(NS, "circle");
-    const fill = document.createElementNS(NS, "circle");
-    for (const el of [track, fill]) {
-      el.setAttribute("cx", "60"); el.setAttribute("cy", "60"); el.setAttribute("r", String(r));
-      el.setAttribute("transform", `rotate(${-90 + (i * 360) / n} 60 60)`);
-    }
-    track.setAttribute("class", "ring-track");
-    track.setAttribute("stroke-dasharray", `${seg - gap} ${c}`);
-    fill.setAttribute("class", "ring-fill");
-    fill.setAttribute("stroke-dasharray", `${Math.max(0, (seg - gap) * p.kept)} ${c}`);
-    const t = document.createElementNS(NS, "title");
-    t.textContent = `${p.name}: ${Math.round(p.kept * 100)}% kept`;
-    track.append(t);
-    svg.append(track);
-    if (p.kept > 0.01) svg.append(fill);
+    const start = -90 + (i * 360) / n + gapDeg / 2;
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "seg");
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("role", "img");
+    g.setAttribute("aria-label", `${p.name}: ${p.detail}`);
+    g.style.setProperty("--i", String(i));
+    g.append(arc("ring-track", segLen, start));
+    if (p.kept > 0.01) g.append(arc("ring-fill", segLen * Math.min(1, p.kept), start));
+    const show = () => (label.textContent = `${p.name}: ${p.detail}`);
+    const hide = () => (label.textContent = hint);
+    g.addEventListener("pointerenter", show);
+    g.addEventListener("focus", show);
+    g.addEventListener("pointerleave", hide);
+    g.addEventListener("blur", hide);
+    svg.append(g);
   });
   const txt = document.createElementNS(NS, "text");
   txt.setAttribute("x", "60"); txt.setAttribute("y", "60"); txt.setAttribute("class", `ring-letter band-${band}`);
   txt.setAttribute("text-anchor", "middle"); txt.setAttribute("dominant-baseline", "central");
+  txt.setAttribute("aria-label", `Grade ${letter}`);
   txt.textContent = letter;
   svg.append(txt);
-  return svg;
+  return h("div", { class: "ring-wrap" }, svg, label);
 }
 
 function scanAnother(label: string): HTMLElement {
@@ -397,10 +410,13 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
 
   const graded = g.checks.filter((c) => c.weight);
   const side = [
-    ring(graded.map((c) => ({ name: c.name, kept: 1 - c.cost / c.weight })), g.letter, band(g.letter)),
+    ring(
+      graded.map((c) => ({ name: c.name, kept: 1 - c.cost / c.weight, detail: c.cost ? `lost ${c.cost} of ${c.weight} points` : `kept all ${c.weight} points` })),
+      g.letter,
+      band(g.letter),
+    ),
     h("p", { class: "side-score" }, `${g.score} of 100`),
     h("p", { class: "ring-key" }, h("span", { class: "k k-kept" }), "Points kept", h("span", { class: "k k-lost" }), "Points lost"),
-    h("p", { class: "ring-note" }, "Each segment is one header."),
     h("p", { class: "side-counts" }, `${graded.filter((c) => c.cost).length} to fix · ${graded.filter((c) => !c.cost).length} passed`),
     scanAnother("Scan another site"),
   ];
@@ -509,10 +525,9 @@ function renderMail(r: EmailReport, example: boolean): void {
     h("p", { class: "ledger-note" }, "SPF and DMARC decide the grade. DKIM is graded when a key is found."),
   );
   const side = [
-    ring(core.map((c) => ({ name: c.name, kept: c.level === "pass" ? 1 : c.level === "warn" ? 0.5 : 0 })), r.letter, band(r.letter)),
+    ring(core.map((c) => ({ name: c.name, kept: c.level === "pass" ? 1 : c.level === "warn" ? 0.5 : 0, detail: c.status })), r.letter, band(r.letter)),
     h("p", { class: "side-verdict" }, r.verdict),
     h("p", { class: "ring-key" }, h("span", { class: "k k-kept" }), "Passed", h("span", { class: "k k-lost" }), "Weak or missing"),
-    h("p", { class: "ring-note" }, "One segment each for SPF, DKIM and DMARC."),
     scanAnother("Check another domain"),
   ];
   const main = [...(note ? [note] : []), ...renderSplit(r.checks.map(emailToRow)), looked];
