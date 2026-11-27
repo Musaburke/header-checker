@@ -1,6 +1,6 @@
 # Header Audit
 
-Paste a web address and see how well its security headers protect visitors: a grade for each header, what it stops, and the exact line to fix it for Cloudflare, Netlify, nginx or Apache. A second tab checks a domain's SPF, DMARC and DKIM, and reads pasted email headers to spot phishing.
+Paste a web address and see how well its security headers protect visitors: a grade for each header, what it stops, and the exact line to fix it for Cloudflare, Netlify, nginx or Apache. A second tab checks a domain's SPF, DMARC and DKIM, and reads pasted email headers to spot phishing. A third checks whether a password has been in a breach without sending it.
 
 ## Run it
 
@@ -9,7 +9,7 @@ npm install
 npm run dev        # builds the client, then wrangler dev on http://localhost:8791
 ```
 
-Checks (type check, 258 unit tests, build):
+Checks (type check, 273 unit tests, build):
 
 ```sh
 npm run check
@@ -28,6 +28,8 @@ npm run check
 - Domain check: SPF (record count, `all` qualifier, `ptr`, the 10-lookup limit through every `include:`), DMARC (policy, subdomain policy, `pct`, reporting) and DKIM at common selectors, looked up from your browser over DNS-over-HTTPS.
 - Phishing check: paste raw headers to see the Received chain as a route, the Authentication-Results, and any From, Return-Path or Reply-To mismatch, with a plain verdict. Parsing runs in the browser; the text is never sent anywhere.
 
+**Password tab.** The browser hashes the password with SHA-1 (Web Crypto), sends only the first 5 of the 40 hex characters to Have I Been Pwned's Pwned Passwords range API with `Add-Padding: true`, and looks for the other 35 in the reply on the page. The result shows the hash split into what was sent and what stayed, the request, and the first rows of the reply with yours masked. The password and full hash are never logged, stored, put in the URL or sent (`src/shared/pwned.ts`).
+
 ## Security
 
 The scanner is a server that fetches addresses strangers give it, so server-side request forgery is the main risk. Every hop, including every redirect, is checked: http and https only, ports 80 and 443, no credentials, internal names refused, DNS resolved first and refused if any address is private, loopback, link-local, metadata or reserved (including IPv4 hidden in IPv6). Five redirects at most, 8 seconds, 256 KB, and 10 scans a minute per address. See [docs/threat-model.md](docs/threat-model.md).
@@ -38,7 +40,7 @@ The site itself sends a strict CSP with no inline script and Trusted Types (`pub
 
 ```
 src/server/   Worker: SSRF guard (ssrf.ts, ip.ts) and /api/scan (worker.ts)
-src/shared/   Graders shared by client and tests: csp, grade, fixes, email, phish, dns
+src/shared/   Graders shared by client and tests: csp, grade, fixes, email, phish, dns, pwned
 src/client/   Page rendering (no framework, no innerHTML)
 public/       index.html, how.html, styles.css, _headers, example scans, fonts
 tests/        vitest unit tests

@@ -99,8 +99,8 @@ export function gradeScan(facts: ScanFacts): Grade {
     mk({
       id: "https",
       name: "HTTPS redirect",
-      level: !https ? "fail" : r.redirectsToHttps === false ? "fail" : "pass",
-      status: !https ? "Served over http" : r.redirectsToHttps === true ? "Redirects" : r.redirectsToHttps === null ? "Port 80 closed" : "No redirect",
+      level: !https ? "fail" : r.redirectsToHttps === false ? "fail" : r.timedOut ? "warn" : "pass",
+      status: !https ? "Served over http" : r.redirectsToHttps === true ? "Redirects" : r.timedOut ? "Couldn't check" : r.redirectsToHttps === null ? "Port 80 closed" : "No redirect",
       value: r.redirectsToHttps === true ? `http:// answered ${r.status ?? ""} ${r.location ?? ""}`.trim() : r.note ?? null,
       stops: "Stops visitors who type the bare address from staying on an unencrypted connection anyone on the network can read.",
       found: !https

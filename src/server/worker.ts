@@ -118,7 +118,11 @@ async function checkHttpsRedirect(target: URL, deps: Deps, signal: AbortSignal):
     if (finalUrl.protocol === "https:") return { redirectsToHttps: true, status: first?.status, location: first?.location };
     return { redirectsToHttps: false, status: first?.status, note: "Plain http answered without sending visitors to https." };
   } catch (e) {
-    if (e instanceof GuardError && (e.code === "fetch-failed" || e.code === "timeout")) {
+    if (e instanceof GuardError && e.code === "timeout") {
+      // Slow is not the same as closed: we can't tell, so it's flagged rather than counted as a pass.
+      return { redirectsToHttps: null, timedOut: true, note: "Plain http didn't answer in time, so we couldn't check it." };
+    }
+    if (e instanceof GuardError && e.code === "fetch-failed") {
       // Port 80 closed is a fine answer: nothing is served without encryption.
       return { redirectsToHttps: null, note: "Port 80 did not answer, so nothing is served over plain http." };
     }
