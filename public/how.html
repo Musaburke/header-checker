@@ -6,22 +6,20 @@
 <title>How Header Audit works</title>
 <meta name="description" content="How Header Audit stops its scanner being turned on private networks, why each security header matters, how the grade adds up, and the sources behind every rule.">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#18191b">
+<meta name="theme-color" content="#0a0b0d">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/switzer-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/switzer-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <script type="module" src="/app.js"></script>
 </head>
 <body data-page="how">
-<a class="skip" href="#ssrf">Skip to the content</a>
-<div class="topbar" aria-hidden="true"></div>
-<header class="nav">
-  <a class="wordmark" href="/">Header Audit</a>
+<a class="skip" href="#scan-steps">Skip to the content</a>
+<header class="nav is-scrolled" data-nav>
+  <a class="wordmark" href="/"><svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle class="logo-track" cx="16" cy="16" r="10.5"/><circle class="logo-ring" cx="16" cy="16" r="10.5" pathLength="100"/></svg><span>Header Audit</span></a>
   <nav aria-label="Main">
-    <a href="/#scan">Website</a>
-    <a href="/#email">Email</a>
-    <a href="/#password">Password</a>
+    <a href="/#scan">Check</a>
     <a href="/how.html" aria-current="page">How it works</a>
+    <a class="nav-go" href="/#scan">Scan a site</a>
   </nav>
 </header>
 
@@ -33,6 +31,54 @@
     </div>
   </section>
 
+  <div class="how-layout">
+  <nav class="how-menu glass" aria-label="On this page">
+    <a href="#scan-steps">How a scan runs</a>
+    <a href="#ssrf">Can’t be abused</a>
+    <a href="#headers">Scoring</a>
+    <a href="#email">Email checks</a>
+    <a href="#password">Password check</a>
+    <a href="#big-sites">Why big sites score low</a>
+    <a href="#questions">Questions</a>
+    <a href="#sources">Sources</a>
+  </nav>
+  <div class="how-chapters">
+  <section class="chapter" id="scan-steps" aria-labelledby="scan-steps-heading">
+    <h2 id="scan-steps-heading">How a scan runs</h2>
+    <ol class="how-steps">
+      <li class="stage">
+        <div class="stage-tile" data-ui>
+          <ul class="mini">
+            <li><span>https://example.org</span><b class="ok">Allowed</b></li>
+            <li><span>http://localhost</span><b class="no">Refused</b></li>
+            <li><span>http://169.254.169.254</span><b class="no">Refused</b></li>
+            <li><span>http://2130706433</span><b class="no">Refused</b></li>
+            <li><span>https://site.org:8443</span><b class="no">Refused</b></li>
+          </ul>
+        </div>
+        <h3>Checked</h3>
+        <p>The address must be a public http or https site on port 80 or 443. Tricks that spell 127.0.0.1 another way are caught.</p>
+      </li>
+      <li class="stage">
+        <div class="stage-tile" data-ui>
+          <ul class="mini">
+            <li><span>Look up example.org</span><b>A and AAAA</b></li>
+            <li><span>Every address public?</span><b class="ok">Yes</b></li>
+            <li><span>GET http://example.org/</span><b>301</b></li>
+            <li><span>Check the new address</span><b class="ok">Public</b></li>
+            <li><span>GET https://example.org/</span><b>200</b></li>
+            <li><span>Limits</span><b>5 hops · 8 s · 256 KB</b></li>
+          </ul>
+        </div>
+        <h3>Fetched</h3>
+        <p>Every address the name points to is checked before connecting, and again after each redirect.</p>
+      </li>
+      <li class="stage">
+        <h3>Graded</h3>
+        <p>Your browser grades each header and writes the fix. Only names and flags of cookies leave our server, never their values.</p>
+      </li>
+    </ol>
+  </section>
   <section class="chapter" id="ssrf" aria-labelledby="ssrf-heading">
     <h2 id="ssrf-heading">The scanner can’t be pointed inward</h2>
     <div class="chapter-body">
@@ -210,6 +256,47 @@ Add-Padding: true</code></pre>
     </div>
   </section>
 
+  <section class="chapter" id="big-sites" aria-labelledby="big-heading">
+    <h2 id="big-heading">Why big sites can score low</h2>
+    <div class="chapter-body">
+      <div class="prose">
+        <p>Google’s homepage scores an F here. That isn’t a mistake: it sends its Content-Security-Policy in report-only mode, which logs problems but blocks nothing, and it doesn’t send Strict-Transport-Security on that page.</p>
+        <p>Big companies often protect themselves in ways headers can’t show. Browsers ship with Google’s “always use https” rule built in, and a homepage with no login or private data is low risk. Their sign-in and mail pages send much stricter headers: try <code>accounts.google.com</code>.</p>
+        <p>So the grade answers one narrow question: does this page send the protective headers? It doesn’t say whether a company is secure.</p>
+      </div>
+    </div>
+  </section>
+  <section class="chapter faq" id="questions" aria-labelledby="questions-heading">
+    <h2 id="questions-heading">Questions</h2>
+    <details name="faq">
+      <summary>Is the email I paste sent anywhere?</summary>
+      <p>No. Header reading runs in the page. Domain checks send only the domain name, straight from your browser to a public DNS resolver.</p>
+    </details>
+    <details name="faq">
+      <summary>Does “not found” mean my password is safe?</summary>
+      <p>No. It means this exact password isn’t in Have I Been Pwned’s breach data. A short or predictable one can still be guessed. Make it long, such as three random words, or let a password manager make it.</p>
+    </details>
+    <details name="faq">
+      <summary>Is the password I check sent anywhere?</summary>
+      <p>No. Your browser turns it into a SHA-1 hash and sends only the first 5 of the hash’s 40 characters to Have I Been Pwned. The answer comes back as every known hash starting with those 5, and the match is made on the page. Neither our server nor theirs sees the password or the full hash.</p>
+    </details>
+    <details name="faq">
+      <summary>Do you keep the sites I scan?</summary>
+      <p>Scans aren’t saved, and there are no accounts or trackers. Like any site on Cloudflare, requests show up in short-lived server logs.</p>
+    </details>
+    <details name="faq">
+      <summary>DKIM says not found, but my mail is signed.</summary>
+      <p>DKIM keys live under a selector name that only your mail provider knows. We try 33 common ones. Paste a message’s headers and the selector is the s= value in DKIM-Signature.</p>
+    </details>
+    <details name="faq">
+      <summary>What does report-only mean?</summary>
+      <p>A policy sent as Content-Security-Policy-Report-Only blocks nothing; it only reports what it would have blocked. It’s the safe way to test a policy, but it protects no one until it’s switched to the enforcing header.</p>
+    </details>
+    <details name="faq">
+      <summary>Why does my score differ from other checkers?</summary>
+      <p>Every tool weighs headers differently. Here the weights are fixed and printed: the Content-Security-Policy is a quarter of the score because it does the most. Each result says exactly which items cost what.</p>
+    </details>
+  </section>
   <section class="chapter" id="sources" aria-labelledby="sources-heading">
     <h2 id="sources-heading">Sources</h2>
     <div class="chapter-body">
@@ -242,29 +329,17 @@ Add-Padding: true</code></pre>
       </ul>
     </div>
   </section>
+  </div>
+  </div>
 </main>
 
-<footer class="board foot">
-  <div class="tile foot-statement">
-    <p>Most of these fixes are one line in one file.</p>
-    <p class="small">Free to use. No accounts, no tracking, scans not stored.</p>
-  </div>
-  <nav class="tile foot-nav" aria-label="Footer">
-    <a href="/#scan">Scan a website</a>
-    <a href="/#email">Check email records</a>
-    <a href="/#phish">Read email headers</a>
-    <a href="/#password">Check a password</a>
-    <a href="/how.html">How it works</a>
+<footer class="foot">
+  <p class="foot-mark">Header Audit</p>
+  <nav aria-label="Footer">
+    <a href="/">Scan a site</a>
+    <a href="/how.html#sources">Sources</a>
   </nav>
-  <div class="tile foot-sources">
-    <p>Every rule is sourced: MDN, OWASP, NIST, the NCSC, the RFCs and Have I Been Pwned.</p>
-    <a href="#sources">See the sources</a>
-  </div>
-  <div class="tile foot-mark" aria-hidden="true"><span>Header Audit</span></div>
-  <a class="tile foot-go" href="/#scan">
-    <span>Scan a site</span>
-    <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M10 38 38 10M16 10h22v22" fill="none" stroke="currentColor" stroke-width="4"/></svg>
-  </a>
+  <p class="foot-note">Free to use. No accounts, no tracking, scans not stored.</p>
 </footer>
 </body>
 </html>

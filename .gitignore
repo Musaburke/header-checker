@@ -5,3 +5,7 @@ public/app.js
 public/app.js.map
 .taste-skill/inspect/
 .DS_Store
+.tmp/
+.dev-public/
+public/chunk-*.js
+public/chunk-*.js.map

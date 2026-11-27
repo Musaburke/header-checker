@@ -1,14 +1,20 @@
-// Bundles the browser code into public/app.js. No inline script anywhere, so the CSP can stay strict.
+// Bundles the browser code into public/. No inline script anywhere, so the CSP can stay strict.
+// Splitting keeps Three.js in its own chunk, loaded with import() after the page has painted.
 import { build } from "esbuild";
+import { rmSync, readdirSync } from "node:fs";
+
+for (const f of readdirSync("public")) if (/^(app|orb|chunk-[\w-]+)\.js(\.map)?$/.test(f)) rmSync(`public/${f}`);
 
 await build({
-  entryPoints: ["src/client/main.ts"],
+  entryPoints: { app: "src/client/main.ts" },
   bundle: true,
+  splitting: true,
   format: "esm",
   target: "es2022",
   minify: true,
   sourcemap: true,
-  outfile: "public/app.js",
+  outdir: "public",
+  chunkNames: "chunk-[hash]",
   logLevel: "warning",
 });
 console.log("built public/app.js");
