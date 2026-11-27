@@ -53,6 +53,7 @@ Read by the `design-memory` skill for this site only. Grill answers from 26–27
 - NASA moon maps were downloaded then removed with the moon (27 Nov); no third-party assets now.
 
 ## Lessons for this site
+- A heading beside an empty column reads emptier than a narrow block. Fix wide-but-empty sections by centring the block under its title. (2026-11-27, x1)
 - Heavy purple glow read as tacky and unprofessional for a security tool. Purple accents only. (2026-11-27, x1)
 - "Liquid glass" = real visible glass panels (Apple-style), not the Solana rope; the rope was only a texture reference. (2026-11-27, x1)
 - The NASA moon with 12 glass bands round it was "disgraceful": a busy cage of rings round a ball. The moon is out. The judge accepted it; it must reject busy 3D tangles. (2026-11-27, x1)
