@@ -488,12 +488,7 @@ function renderMail(r: EmailReport, example: boolean): void {
   );
   const provider = PROVIDERS[r.domain];
   const note = provider
-    ? h(
-        "div",
-        { class: "provider-note" },
-        h("p", { class: "pn-head" }, `${r.domain} is run by ${provider}, so there’s nothing for you to change.`),
-        h("p", {}, `This shows whether someone could fake email from @${r.domain}. It doesn’t look at your own inbox or account.`),
-      )
+    ? h("div", { class: "provider-note" }, h("p", {}, h("b", {}, `${r.domain} is run by ${provider}.`), ` This checks whether someone could fake email from @${r.domain}. ${provider} sets these records, not you, so there’s nothing for you to change. It says nothing about your own inbox or account.`))
     : null;
   const core = r.checks.filter((c) => c.id !== "mx");
   const looked = h(

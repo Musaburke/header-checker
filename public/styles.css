@@ -529,7 +529,7 @@ body[data-view="results"] .explain, body[data-view="results"] .example { display
 /* On Results the scan box shrinks to a compact bar so the verdict leads; the hero light stays on Home. */
 body[data-view="results"] .hero { min-height: 0; padding-top: 88px; padding-bottom: 0; overflow: visible; }
 body[data-view="results"] .light, body[data-view="results"] .tool .hint { display: none; }
-body[data-view="results"] .tool { max-width: 760px; padding: 8px; gap: 8px; flex-direction: row; flex-wrap: wrap; justify-content: center; }
+body[data-view="results"] .tool { background: rgb(139 108 240 / 0.07); box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(139 108 240 / 0.28), inset -10px -12px 30px -12px rgb(139 108 240 / 0.45), 0 30px 70px -30px rgb(0 0 0 / 0.8); max-width: 760px; padding: 8px; gap: 8px; flex-direction: row; flex-wrap: wrap; justify-content: center; }
 body[data-view="results"] .tool .ask { flex: 1 1 360px; }
 body[data-view="results"] .field input, body[data-view="results"] .go { height: 44px; }
 body[data-view="results"] .tabs button { min-height: 34px; padding: 6px 14px; }
@@ -640,9 +640,8 @@ body[data-view="results"] .hero h1, body[data-view="results"] .lead { display: n
 .row-plain { font-size: 1.0625rem; font-weight: 500; line-height: 1.35; }
 .row-tech { font-size: 0.875rem; color: #b3b9c1; font-weight: 400; }
 .res-main .group-h { margin-top: 4px; }
-.provider-note { background: var(--surface); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
-.provider-note p { color: #c9cdd3; }
-.provider-note .pn-head { font-weight: 500; color: var(--ink); font-size: 1.0625rem; }
+.provider-note { background: rgb(139 108 240 / 0.1); box-shadow: inset 0 0 0 1px rgb(139 108 240 / 0.35); border-radius: 16px; padding: 16px 18px; }
+.provider-note b { font-weight: 600; }
 .res-side .verdict { padding: 0; align-items: center; }
 .res-side .verdict h3 { font-size: 1.75rem; }
 .auth-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }

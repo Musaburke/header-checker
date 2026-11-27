@@ -53,6 +53,7 @@ Read by the `design-memory` skill for this site only. Grill answers from 26–27
 - NASA moon maps were downloaded then removed with the moon (27 Nov); no third-party assets now.
 
 ## Lessons for this site
+- A soft violet-tinted info panel (the provider note) is fine and liked; don't flatten it to grey. The judge called it "dropped on"; Musa disagreed. (2026-11-27, x1)
 - A heading beside an empty column reads emptier than a narrow block. Fix wide-but-empty sections by centring the block under its title. (2026-11-27, x1)
 - Heavy purple glow read as tacky and unprofessional for a security tool. Purple accents only. (2026-11-27, x1)
 - "Liquid glass" = real visible glass panels (Apple-style), not the Solana rope; the rope was only a texture reference. (2026-11-27, x1)
