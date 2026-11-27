@@ -1,7 +1,7 @@
 import { $, h, rise } from "./dom";
 import { SAMPLE_HEADERS } from "./sample";
 import { gradeScan, type Check, type Grade } from "../shared/grade";
-import type { Band, Orb } from "./orb";
+import { PLAIN } from "../shared/plain";
 import { PLATFORMS, type Fix, type Platform } from "../shared/fixes";
 import { checkDomain, COMMON_SELECTORS, normaliseDomain, type EmailCheck, type EmailReport } from "../shared/email";
 import { dohMx, dohTxt } from "../shared/dns";
@@ -49,32 +49,54 @@ function watchEntrances(): void {
   });
 }
 
-// ---------- The orb: Three.js loads after first paint, never on the critical path ----------
+// ---------- Views: Home (scan box + explainer) and Results ----------
 
-let orb: Orb | null = null;
-let pendingBands: Band[] | null = null;
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function showBands(bands: Band[]): void {
-  if (orb) orb.setBands(bands);
-  else pendingBands = bands;
+type View = "home" | "results";
+function setView(v: View): void {
+  document.body.dataset.view = v;
+  if (v === "results") window.scrollTo({ top: 0, behavior: "auto" });
 }
 
-function loadOrb(): void {
-  const canvas = document.querySelector<HTMLCanvasElement>("canvas.orb");
-  if (!canvas) return;
-  const go = async () => {
-    try {
-      const { mountOrb } = await import("./orb");
-      orb = mountOrb(canvas, still);
-      orb.setBands(pendingBands ?? []);
-      canvas.classList.add("is-on");
-    } catch {
-      // No WebGL: the hero stays as type on the dark field, which reads fine on its own.
-    }
-  };
-  if ("requestIdleCallback" in window) requestIdleCallback(() => void go(), { timeout: 1200 });
-  else setTimeout(() => void go(), 200);
+// ---------- Hero ----------
+
+/** Two glass cards beside the scan box, filled from the real example scan, so the first screen shows the tool working. */
+function heroExample(facts: ScanFacts): void {
+  const g = gradeScan(facts);
+  const site = host(facts.finalUrl);
+  const grade = document.querySelector<HTMLElement>("#ex-grade");
+  const fix = document.querySelector<HTMLElement>("#ex-fix");
+  if (!grade || !fix) return;
+  const worst = [...g.checks].sort((a, b) => b.cost - a.cost)[0];
+  grade.replaceChildren(
+    h("p", { class: "ex-label" }, `Example: ${site}`),
+    h("p", { class: "ex-grade" }, h("span", {}, g.letter), h("span", { class: "ex-score" }, `${g.score} of 100`)),
+    h("p", { class: "ex-note" }, `${g.checks.filter((c) => c.cost).length} to fix · ${g.checks.filter((c) => c.weight && !c.cost).length} passed`),
+  );
+  grade.hidden = false;
+  if (worst?.cost && worst.fix) {
+    fix.replaceChildren(
+      h("p", { class: "ex-label" }, "Top fix"),
+      h("p", { class: "ex-plain" }, PLAIN[worst.id] ?? worst.stops),
+      h("p", { class: "ex-name" }, `${worst.name} · −${worst.cost} points`),
+    );
+    fix.hidden = false;
+  }
+}
+
+/** The bar frosts over once the hero has scrolled away, and the light fields stop drifting when out of view. */
+function watchHero(): void {
+  const nav = document.querySelector("[data-nav]");
+  const hero = document.querySelector(".hero");
+  const light = document.querySelector(".light");
+  if (!hero) return;
+  new IntersectionObserver(
+    ([e]) => {
+      nav?.classList.toggle("is-scrolled", !e.isIntersecting);
+      light?.classList.toggle("is-paused", !e.isIntersecting);
+    },
+    { rootMargin: "-35% 0px 0px 0px" },
+  ).observe(hero);
+  if (!document.querySelector(".hero")) nav?.classList.add("is-scrolled");
 }
 
 // ---------- Rows: one band per check ----------
@@ -327,8 +349,6 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
   const parts = [grade, ...renderSplit(ordered.map((c) => checkToRow(c, g))), route];
   rise(parts);
   $("#web-out").replaceChildren(...parts);
-  // One ribbon per graded check, as long as the share of its points it kept.
-  showBands(g.checks.filter((c) => c.weight).map((c) => ({ score: 1 - c.cost / c.weight })));
 }
 
 function renderFailure(out: HTMLElement, title: string, text: string): void {
@@ -371,7 +391,6 @@ async function scanWeb(raw: string): Promise<void> {
   panel.setAttribute("aria-busy", "true");
   btn.disabled = true;
   btn.textContent = "Scanning…";
-  orb?.stir();
   $("#web-sub").textContent = `Fetching ${raw.trim()}. This takes a few seconds.`;
   try {
     const res = await fetch("/api/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: raw.trim() }), signal: webBusy.signal });
@@ -384,11 +403,10 @@ async function scanWeb(raw: string): Promise<void> {
       return;
     }
     renderWeb(body, false);
-    const url = new URL(location.href);
+    const url = new URL(location.origin + "/");
     url.searchParams.set("url", raw.trim());
-    url.hash = "";
-    history.replaceState(null, "", url);
-    panel.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    if (location.search !== url.search) history.pushState({ view: "results" }, "", url);
+    setView("results");
   } catch (e) {
     if ((e as Error).name === "AbortError") return;
     $("#web-heading").textContent = "No result";
@@ -447,7 +465,8 @@ async function checkMail(raw: string): Promise<void> {
   const btn = $("#mail-form .go") as HTMLButtonElement;
   err.hidden = true;
   input.removeAttribute("aria-invalid");
-  const domain = normaliseDomain(raw);
+  // People often type their own address; only the part after @ is checked.
+  const domain = normaliseDomain(raw.includes("@") ? raw.slice(raw.lastIndexOf("@") + 1) : raw);
   if (!domain) {
     err.textContent = raw.trim() ? "That isn’t a domain name. Try something like example.org." : "Type a domain, such as example.org.";
     err.hidden = false;
@@ -465,10 +484,10 @@ async function checkMail(raw: string): Promise<void> {
   try {
     const report = await checkDomain(domain, dohTxt(mailBusy.signal), dohMx(mailBusy.signal));
     renderMail(report, false);
-    const url = new URL(location.href);
+    const url = new URL(location.origin + "/");
     url.searchParams.set("domain", domain);
-    url.hash = "email";
-    history.replaceState(null, "", url);
+    if (location.search !== url.search) history.pushState({ view: "results" }, "", url);
+    setView("results");
   } catch (e) {
     if ((e as Error).name === "AbortError") return;
     $("#mail-heading").textContent = "No result";
@@ -748,6 +767,9 @@ async function checkPass(): Promise<void> {
   try {
     // The value is read straight into the check and not kept anywhere else.
     renderPass(await checkPassword(input.value, fetchRange(signal)), false);
+    // The password never goes in the address: the results view is pushed with no query at all.
+    history.pushState({ view: "results" }, "", location.origin + "/#password");
+    setView("results");
   } catch (e) {
     if ((e as Error).name === "AbortError" && passBusy.signal.aborted) return;
     $("#pass-heading").textContent = "Not checked";
@@ -765,10 +787,11 @@ async function checkPass(): Promise<void> {
 
 // ---------- Tabs ----------
 
-type Tab = "web" | "mail" | "pass";
+type Tab = "web" | "mail" | "scam" | "pass";
 const TABS: Array<{ tab: Tab; button: string; form: string; panel: string }> = [
   { tab: "web", button: "#tab-web", form: "#web-form", panel: "#panel-web" },
   { tab: "mail", button: "#tab-mail", form: "#mail-form", panel: "#panel-mail" },
+  { tab: "scam", button: "#tab-scam", form: "#phish-form", panel: "#panel-scam" },
   { tab: "pass", button: "#tab-pass", form: "#pass-form", panel: "#panel-pass" },
 ];
 const tabOf = (b: HTMLElement): Tab => TABS.find((t) => t.button === `#${b.id}`)?.tab ?? "web";
@@ -793,7 +816,8 @@ function selectTab(which: Tab, focus = false): void {
 
 function routeFromHash(): void {
   const hash = location.hash.slice(1);
-  if (hash === "email" || hash === "phish") selectTab("mail");
+  if (hash === "email") selectTab("mail");
+  else if (hash === "phish" || hash === "scam") selectTab("scam");
   else if (hash === "password") selectTab("pass");
   else if (hash === "scan" || hash === "") selectTab(new URL(location.href).searchParams.has("domain") ? "mail" : "web");
 }
@@ -811,7 +835,7 @@ async function loadExample<T>(path: string): Promise<T | null> {
 
 async function start(): Promise<void> {
   watchEntrances();
-  loadOrb();
+  watchHero();
   const tabs = $(".tabs");
   for (const t of tabs.querySelectorAll<HTMLButtonElement>("[role=tab]")) {
     t.addEventListener("click", () => selectTab(tabOf(t)));
@@ -843,15 +867,30 @@ async function start(): Promise<void> {
   $("#phish-form").addEventListener("submit", (e) => {
     e.preventDefault();
     renderPhish(analyseHeaders(text.value), text.value === SAMPLE_HEADERS);
+    history.pushState({ view: "results" }, "", location.origin + "/#scam");
+    setView("results");
   });
   $("#phish-sample").addEventListener("click", () => {
     text.value = SAMPLE_HEADERS;
     renderPhish(analyseHeaders(SAMPLE_HEADERS), true);
+    history.pushState({ view: "results" }, "", location.origin + "/#scam");
+    setView("results");
   });
   window.addEventListener("hashchange", routeFromHash);
   routeFromHash();
+  // Back from a result returns to Home; a shared ?url= or ?domain= link opens straight on its result.
+  window.addEventListener("popstate", (e) => setView((e.state as { view?: View } | null)?.view === "results" ? "results" : "home"));
+  const q = new URL(location.href).searchParams;
+  setView(q.has("url") || q.has("domain") ? "results" : "home");
+  document.querySelector("#foot-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = (document.querySelector("#foot-url") as HTMLInputElement).value;
+    selectTab("web");
+    ($("#web-url") as HTMLInputElement).value = v;
+    void scanWeb(v);
+  });
 
-  text.value = SAMPLE_HEADERS;
+  // The paste box starts empty; the results panel shows the made-up sample until something is pasted.
   renderPhish(analyseHeaders(SAMPLE_HEADERS), true);
 
   const params = new URL(location.href).searchParams;
@@ -869,6 +908,7 @@ async function start(): Promise<void> {
     ($("#web-url") as HTMLInputElement).value = wantUrl.slice(0, 2048);
     void scanWeb(wantUrl.slice(0, 2048));
   } else if (web) renderWeb(web, true);
+  if (web) heroExample(web);
   else $("#web-sub").textContent = "Scan a site above to see its headers graded.";
 
   if (wantDomain) {

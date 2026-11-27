@@ -16,23 +16,29 @@
 </head>
 <body data-page="tool">
 <a class="skip" href="#scan">Skip to the scanner</a>
-<header class="nav">
-  <a class="wordmark" href="/">Header Audit</a>
+<header class="nav" data-nav>
+  <a class="wordmark" href="/"><svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle class="logo-track" cx="16" cy="16" r="10.5"/><circle class="logo-ring" cx="16" cy="16" r="10.5" pathLength="100"/></svg><span>Header Audit</span></a>
   <nav aria-label="Main">
+    <a href="/#scan">Check</a>
     <a href="/how.html">How it works</a>
+    <a class="nav-go" href="/#scan">Scan a site</a>
   </nav>
 </header>
 
 <main>
   <section class="hero" id="scan" aria-labelledby="title">
-    <canvas class="orb" aria-hidden="true"></canvas>
+    <div class="light" aria-hidden="true"><span class="light-a"></span><span class="light-b"></span><span class="light-c"></span></div>
     <div class="hero-copy">
-      <h1 id="title">Every header, <em>graded</em>.</h1>
-      <p class="lead">Paste a website and each security header gets a score and the line that fixes it. Check a domain’s email records, or see if a password has leaked, too.</p>
+      <h1 id="title">Security, in <em>plain</em> words.</h1>
+      <p class="lead">Check a site, an email or a password. Every answer says what it means and how to fix it.</p>
+      <div class="tool-wrap">
+      <aside class="example example-grade glass" id="ex-grade" aria-label="Example result" hidden></aside>
+      <aside class="example example-fix glass" id="ex-fix" aria-label="Example fix" hidden></aside>
       <div class="tool">
         <div class="tabs" role="tablist" aria-label="What to check">
           <button type="button" role="tab" id="tab-web" aria-controls="panel-web" aria-selected="true">Website</button>
-          <button type="button" role="tab" id="tab-mail" aria-controls="panel-mail" aria-selected="false" tabindex="-1">Email</button>
+          <button type="button" role="tab" id="tab-mail" aria-controls="panel-mail" aria-selected="false" tabindex="-1"><span class="long">Email domain</span><span class="short">Domain</span></button>
+          <button type="button" role="tab" id="tab-scam" aria-controls="panel-scam" aria-selected="false" tabindex="-1"><span class="long">Suspicious email</span><span class="short">Scam email</span></button>
           <button type="button" role="tab" id="tab-pass" aria-controls="panel-pass" aria-selected="false" tabindex="-1">Password</button>
         </div>
         <form id="web-form" class="ask" novalidate>
@@ -47,11 +53,23 @@
         <form id="mail-form" class="ask" novalidate hidden>
           <label class="vh" for="mail-domain">Domain</label>
           <div class="field">
-            <input id="mail-domain" name="domain" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.org" maxlength="253" aria-describedby="mail-hint mail-error" required>
+            <input id="mail-domain" name="domain" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="yourcompany.com" maxlength="320" aria-describedby="mail-hint mail-error" required>
             <button type="submit" class="go">Check</button>
           </div>
-          <p class="hint" id="mail-hint">Looked up from your browser over encrypted DNS. Or <a href="#phish">read an email’s headers</a>.</p>
+          <p class="hint" id="mail-hint">Checks whether someone could send fake email from this domain. It doesn’t look inside anyone’s inbox.</p>
           <p class="error" id="mail-error" role="alert" hidden></p>
+        </form>
+        <form id="phish-form" class="ask paste" novalidate hidden>
+          <label class="vh" for="phish-text">Email headers</label>
+          <textarea id="phish-text" spellcheck="false" autocomplete="off" aria-describedby="phish-hint" rows="6" placeholder="Paste the email’s headers here"></textarea>
+          <div class="paste-actions">
+            <button type="submit" class="go">Check email</button>
+            <button type="button" class="quiet" id="phish-sample">Try a sample scam</button>
+          </div>
+          <details class="howto" id="phish-hint">
+            <summary>How do I get these?</summary>
+            <p>Gmail: the three-dot menu, then Show original. Outlook: File, then Properties. Apple Mail: View, Message, All Headers. Nothing you paste leaves this page.</p>
+          </details>
         </form>
         <form id="pass-form" class="ask" novalidate hidden>
           <label class="vh" for="pass-input">Password</label>
@@ -67,6 +85,89 @@
         </form>
         <noscript><p class="hint">Scanning needs JavaScript. <a href="/how.html">How it works</a> explains every check.</p></noscript>
       </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="explain what" id="what" aria-labelledby="what-heading">
+    <div class="shapes" aria-hidden="true"><span class="sh sh-1"></span><span class="sh sh-2"></span></div>
+    <div class="what-text" data-in>
+      <h2 id="what-heading">What are headers?</h2>
+      <p>Every time your browser loads a page, the website sends a few hidden lines along with it. They’re called <b>HTTP response headers</b>: instructions for the browser, a bit like notes written on the outside of an envelope.</p>
+      <p>Some of those notes protect the people visiting. “Only ever use https.” “Don’t let other sites put me in a frame.” If a note is missing, the browser falls back to its loosest behaviour.</p>
+      <p>Header Audit reads those notes, scores each one, and gives you the exact line to add when one is missing.</p>
+    </div>
+    <figure class="what-panel glass" data-in>
+      <figcaption>What github.com sends, three of its notes</figcaption>
+      <ol class="hdr-lines">
+        <li class="hl"><code>strict-transport-security: max-age=31536000; includeSubdomains; preload</code><span>Always use https, for a year</span></li>
+        <li><code>content-type: text/html; charset=utf-8</code></li>
+        <li class="hl"><code>x-frame-options: deny</code><span>Never show me inside another site</span></li>
+        <li><code>cache-control: max-age=0, private, must-revalidate</code></li>
+        <li class="hl"><code>x-content-type-options: nosniff</code><span>Don’t guess file types</span></li>
+        <li><code>server: github.com</code></li>
+      </ol>
+    </figure>
+  </section>
+
+  <section class="explain why" id="why" aria-labelledby="why-heading">
+    <div class="shapes" aria-hidden="true"><span class="sh sh-3"></span></div>
+    <h2 id="why-heading" data-in>Why they matter</h2>
+    <p class="explain-lead" data-in>Without them, three everyday attacks get much easier.</p>
+    <div class="why-cards">
+      <article class="why-card" data-in>
+        <div class="scene scene-xss" aria-hidden="true">
+          <div class="mini-page"><span></span><span></span><span class="short"></span></div>
+          <code class="sneak">&lt;script src="evil.js"&gt;</code>
+        </div>
+        <h3>Injected scripts</h3>
+        <p>An attacker slips their own code into a page, and it runs as if the site wrote it. Called <b>cross-site scripting (XSS)</b>. A Content-Security-Policy tells the browser which scripts are allowed.</p>
+      </article>
+      <article class="why-card" data-in>
+        <div class="scene scene-wifi" aria-hidden="true">
+          <svg viewBox="0 0 120 70"><path d="M20 38 Q60 6 100 38" /><path d="M34 48 Q60 26 86 48" /><path d="M48 58 Q60 46 72 58" /><rect class="lock" x="84" y="36" width="22" height="18" rx="4"/><path class="shackle" d="M88 36 v-6 a7 7 0 0 1 14 -2"/></svg>
+        </div>
+        <h3>Snooping on café wifi</h3>
+        <p>Someone on the same network quietly drops you from https to plain http and reads everything. Called a <b>downgrade attack</b>. Strict-Transport-Security makes the browser refuse.</p>
+      </article>
+      <article class="why-card" data-in>
+        <div class="scene scene-click" aria-hidden="true">
+          <span class="bait">Claim your prize</span>
+          <span class="trap">Delete account</span>
+        </div>
+        <h3>Invisible click traps</h3>
+        <p>Your site is loaded invisibly on top of a harmless-looking button, so a click lands on yours instead. Called <b>clickjacking</b>. Framing protection stops it.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="explain groups" id="headers" aria-labelledby="groups-heading">
+    <h2 id="groups-heading" data-in>The headers we check</h2>
+    <p class="explain-lead" data-in>Twelve checks, worth 100 points. Open any row for what it does.</p>
+    <div class="group-grid">
+      <div class="group" data-in>
+        <h3>Stop bad code</h3>
+        <p class="group-intro">Control what can run, and what the site gives away.</p>
+        <details><summary><span class="g-plain">Only run scripts the site trusts</span><span class="g-meta">Content-Security-Policy · 25</span></summary><p>Lists where scripts, styles and images may come from. Anything else is blocked, so injected code can’t run. Example: <code>script-src 'self'</code></p></details>
+        <details><summary><span class="g-plain">Don’t guess what a file is</span><span class="g-meta">X-Content-Type-Options · 5</span></summary><p>Stops the browser treating an uploaded file as a script. Example: <code>nosniff</code></p></details>
+        <details><summary><span class="g-plain">Switch off unused features</span><span class="g-meta">Permissions-Policy · 5</span></summary><p>Turns off camera, mic and location for the site and anything it embeds. Example: <code>camera=()</code></p></details>
+        <details><summary><span class="g-plain">Don’t say what software runs</span><span class="g-meta">Server leaks · 5</span></summary><p>Hides version numbers like <code>nginx/1.18.0</code> that tell attackers which bugs to try.</p></details>
+      </div>
+      <div class="group" data-in>
+        <h3>Keep the connection private</h3>
+        <p class="group-intro">Make sure nobody in between can read or change it.</p>
+        <details><summary><span class="g-plain">Always use https</span><span class="g-meta">Strict-Transport-Security · 15</span></summary><p>The browser remembers to use https every time, so it can’t be pushed onto plain http. Example: <code>max-age=31536000</code></p></details>
+        <details><summary><span class="g-plain">Send plain http to https</span><span class="g-meta">HTTPS redirect · 10</span></summary><p>Someone typing the bare address is moved straight to the secure version.</p></details>
+        <details><summary><span class="g-plain">Protect login cookies</span><span class="g-meta">Cookie flags · 10</span></summary><p><code>Secure</code>, <code>HttpOnly</code> and <code>SameSite</code> keep cookies off plain connections, away from scripts and off forged requests.</p></details>
+        <details><summary><span class="g-plain">Don’t leak full addresses</span><span class="g-meta">Referrer-Policy · 5</span></summary><p>Stops full page addresses, which can hold tokens, going to every site you link to. Example: <code>strict-origin-when-cross-origin</code></p></details>
+      </div>
+      <div class="group" data-in>
+        <h3>Stop other sites misusing yours</h3>
+        <p class="group-intro">Keep your pages, windows and files to yourself.</p>
+        <details><summary><span class="g-plain">Don’t load me in a hidden frame</span><span class="g-meta">Framing protection · 10</span></summary><p>Stops clickjacking. Set with <code>frame-ancestors</code> in the CSP or <code>X-Frame-Options: DENY</code>.</p></details>
+        <details><summary><span class="g-plain">Cut the link to popups</span><span class="g-meta">Cross-Origin-Opener-Policy · 5</span></summary><p>Pages this site opens can’t reach back into it. Example: <code>same-origin</code></p></details>
+        <details><summary><span class="g-plain">Keep files on this site</span><span class="g-meta">CORP + COEP · 3 + 2</span></summary><p>Stop other sites embedding your responses, and let the page isolate itself fully.</p></details>
+      </div>
     </div>
   </section>
 
@@ -81,20 +182,12 @@
     <p class="sub" id="mail-sub">Loading the example check…</p>
     <div id="mail-out"></div>
 
-    <div class="phish" id="phish">
-      <h2>Read an email’s headers</h2>
-      <p class="sub">See the route it took, whether it passed SPF, DKIM and DMARC, and where replies really go. Read here in your browser; nothing is sent.</p>
-      <form id="phish-form" class="paste" novalidate>
-        <label for="phish-text">Raw headers</label>
-        <textarea id="phish-text" spellcheck="false" autocomplete="off" aria-describedby="phish-hint" rows="10"></textarea>
-        <p class="hint" id="phish-hint">Gmail: the three-dot menu, then Show original. Outlook: File, then Properties. Apple Mail: View, Message, All Headers.</p>
-        <div class="paste-actions">
-          <button type="submit" class="go">Read headers</button>
-          <button type="button" class="quiet" id="phish-sample">Load the made-up sample</button>
-        </div>
-      </form>
-      <div id="phish-out" class="phish-out" aria-live="polite"></div>
-    </div>
+</section>
+
+  <section id="panel-scam" class="results" role="tabpanel" aria-labelledby="scam-heading" hidden>
+    <h2 id="scam-heading">Suspicious email</h2>
+    <p class="sub" id="scam-sub">The made-up sample below is a fake bank alert. Paste your own headers above.</p>
+    <div id="phish-out" class="phish-out" aria-live="polite"></div>
   </section>
 
   <section id="panel-pass" class="results" role="tabpanel" aria-labelledby="pass-heading" hidden>
@@ -122,12 +215,18 @@
 </main>
 
 <footer class="foot">
-  <p class="foot-mark">Header Audit</p>
-  <nav aria-label="Footer">
-    <a href="/how.html">How it works</a>
-    <a href="/how.html#sources">Sources</a>
-  </nav>
-  <p class="foot-note">Free to use. No accounts, no tracking, scans not stored.</p>
+  <div class="foot-card glass">
+    <h2>Check another site</h2>
+    <form class="foot-form" id="foot-form" novalidate>
+      <label class="vh" for="foot-url">Website address</label>
+      <div class="field"><input id="foot-url" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="example.org" maxlength="2048"><button type="submit" class="go">Scan</button></div>
+    </form>
+    <div class="foot-row">
+      <a class="wordmark" href="/"><svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle class="logo-track" cx="16" cy="16" r="10.5"/><circle class="logo-ring" cx="16" cy="16" r="10.5" pathLength="100"/></svg><span>Header Audit</span></a>
+      <nav aria-label="Footer"><a href="/how.html">How it works</a><a href="/how.html#sources">Sources</a></nav>
+    </div>
+    <p class="foot-note">No accounts, no tracking, scans not stored.</p>
+  </div>
 </footer>
 </body>
 </html>
