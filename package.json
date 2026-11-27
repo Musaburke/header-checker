@@ -8,13 +8,14 @@
   },
   "scripts": {
     "build": "node tools/build.mjs",
-    "dev": "node tools/build.mjs && wrangler dev --port 8791",
+    "dev": "node tools/build.mjs && node tools/dev-assets.mjs && wrangler dev --port 8791 --assets .dev-public",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "check": "npm run typecheck && vitest run && node tools/build.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261124.2",
+    "@types/three": "^0.181.0",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1",
@@ -23,5 +24,9 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "workerd@1.20261123.1": true
+  },
+  "dependencies": {
+    "@fontsource/instrument-serif": "^5.3.0",
+    "three": "^0.181.0"
   }
 }

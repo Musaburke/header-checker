@@ -6,101 +6,87 @@
 <title>Header Audit: security headers, email and password checker</title>
 <meta name="description" content="Grade a website's security headers and Content-Security-Policy, with the exact fix for Cloudflare, Netlify, nginx and Apache. Check a domain's SPF, DKIM and DMARC, read a suspicious email's headers, and see if a password has been in a breach without sending it.">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#18191b">
+<meta name="theme-color" content="#0a0b0d">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/switzer-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/switzer-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/switzer-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <script type="module" src="/app.js"></script>
 </head>
 <body data-page="tool">
 <a class="skip" href="#scan">Skip to the scanner</a>
-<div class="topbar" aria-hidden="true"></div>
 <header class="nav">
   <a class="wordmark" href="/">Header Audit</a>
   <nav aria-label="Main">
-    <a href="/#scan">Website</a>
-    <a href="/#email">Email</a>
-    <a href="/#password">Password</a>
     <a href="/how.html">How it works</a>
   </nav>
 </header>
 
 <main>
-  <section class="board hero" aria-labelledby="title">
-    <div class="tile tile-name" data-in>
-      <h1 id="title">Header<br> Audit</h1>
-    </div>
-    <div class="tile tile-statement" data-in>
-      <p>Paste a website and every security header is graded, each with the line that fixes it. Check a domain’s email records, or see if a password has leaked without sending it.</p>
-    </div>
-    <div class="tile tile-tool" id="scan" data-in>
-      <div class="tabs" role="tablist" aria-label="What to check">
-        <button type="button" role="tab" id="tab-web" aria-controls="panel-web" aria-selected="true">Website</button>
-        <button type="button" role="tab" id="tab-mail" aria-controls="panel-mail" aria-selected="false" tabindex="-1">Email</button>
-        <button type="button" role="tab" id="tab-pass" aria-controls="panel-pass" aria-selected="false" tabindex="-1">Password</button>
-      </div>
-      <form id="web-form" class="ask" novalidate>
-        <label for="web-url">Website address</label>
-        <div class="field">
-          <input id="web-url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="example.org" maxlength="2048" aria-describedby="web-hint web-error" required>
-          <button type="submit" class="go">Scan headers</button>
+  <section class="hero" id="scan" aria-labelledby="title">
+    <canvas class="orb" aria-hidden="true"></canvas>
+    <div class="hero-copy">
+      <h1 id="title">Every header, <em>graded</em>.</h1>
+      <p class="lead">Paste a website and each security header gets a score and the line that fixes it. Check a domain’s email records, or see if a password has leaked, too.</p>
+      <div class="tool">
+        <div class="tabs" role="tablist" aria-label="What to check">
+          <button type="button" role="tab" id="tab-web" aria-controls="panel-web" aria-selected="true">Website</button>
+          <button type="button" role="tab" id="tab-mail" aria-controls="panel-mail" aria-selected="false" tabindex="-1">Email</button>
+          <button type="button" role="tab" id="tab-pass" aria-controls="panel-pass" aria-selected="false" tabindex="-1">Password</button>
         </div>
-        <p class="hint" id="web-hint">Fetched once by our server. Private and internal addresses are refused.</p>
-        <p class="error" id="web-error" role="alert" hidden></p>
-      </form>
-      <form id="mail-form" class="ask" novalidate hidden>
-        <label for="mail-domain">Domain</label>
-        <div class="field">
-          <input id="mail-domain" name="domain" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.org" maxlength="253" aria-describedby="mail-hint mail-error" required>
-          <button type="submit" class="go">Check records</button>
-        </div>
-        <p class="hint" id="mail-hint">Looked up from your browser over encrypted DNS. Or <a href="#phish">read an email’s headers</a>.</p>
-        <p class="error" id="mail-error" role="alert" hidden></p>
-      </form>
-      <form id="pass-form" class="ask" novalidate hidden>
-        <label for="pass-input">Password</label>
-        <div class="field">
-          <div class="pw-wrap">
-            <input id="pass-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="1024" aria-describedby="pass-hint pass-error" data-1p-ignore data-lpignore="true" data-bwignore required>
-            <button type="button" class="pw-show" id="pass-show" aria-controls="pass-input" aria-pressed="false">Show</button>
+        <form id="web-form" class="ask" novalidate>
+          <label class="vh" for="web-url">Website address</label>
+          <div class="field">
+            <input id="web-url" name="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="example.org" maxlength="2048" aria-describedby="web-hint web-error" required>
+            <button type="submit" class="go">Scan</button>
           </div>
-          <button type="submit" class="go">Check password</button>
-        </div>
-        <p class="hint" id="pass-hint">Hashed on this device. Only the first 5 of its 40 hash characters are sent.</p>
-        <p class="error" id="pass-error" role="alert" hidden></p>
-      </form>
-      <noscript><p class="hint">Scanning needs JavaScript. <a href="/how.html">How it works</a> explains every check.</p></noscript>
+          <p class="hint" id="web-hint">Fetched once by our server. Private and internal addresses are refused.</p>
+          <p class="error" id="web-error" role="alert" hidden></p>
+        </form>
+        <form id="mail-form" class="ask" novalidate hidden>
+          <label class="vh" for="mail-domain">Domain</label>
+          <div class="field">
+            <input id="mail-domain" name="domain" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.org" maxlength="253" aria-describedby="mail-hint mail-error" required>
+            <button type="submit" class="go">Check</button>
+          </div>
+          <p class="hint" id="mail-hint">Looked up from your browser over encrypted DNS. Or <a href="#phish">read an email’s headers</a>.</p>
+          <p class="error" id="mail-error" role="alert" hidden></p>
+        </form>
+        <form id="pass-form" class="ask" novalidate hidden>
+          <label class="vh" for="pass-input">Password</label>
+          <div class="field">
+            <div class="pw-wrap">
+              <input id="pass-input" type="password" placeholder="Password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="1024" aria-describedby="pass-hint pass-error" data-1p-ignore data-lpignore="true" data-bwignore required>
+              <button type="button" class="pw-show" id="pass-show" aria-controls="pass-input" aria-pressed="false">Show</button>
+            </div>
+            <button type="submit" class="go">Check</button>
+          </div>
+          <p class="hint" id="pass-hint">Hashed on this device. Only the first 5 of its 40 hash characters are sent.</p>
+          <p class="error" id="pass-error" role="alert" hidden></p>
+        </form>
+        <noscript><p class="hint">Scanning needs JavaScript. <a href="/how.html">How it works</a> explains every check.</p></noscript>
+      </div>
     </div>
   </section>
 
   <section id="panel-web" class="results" role="tabpanel" aria-labelledby="web-heading" aria-live="polite">
-    <div class="board results-head">
-      <div class="tile tile-head">
-        <h2 id="web-heading">Results</h2>
-        <p class="sub" id="web-sub">Loading the example scan…</p>
-      </div>
-    </div>
+    <h2 id="web-heading">Results</h2>
+    <p class="sub" id="web-sub">Loading the example scan…</p>
     <div id="web-out"></div>
   </section>
 
   <section id="panel-mail" class="results" role="tabpanel" aria-labelledby="mail-heading" hidden>
-    <div class="board results-head">
-      <div class="tile tile-head">
-        <h2 id="mail-heading">Email records</h2>
-        <p class="sub" id="mail-sub">Loading the example check…</p>
-      </div>
-    </div>
+    <h2 id="mail-heading">Email records</h2>
+    <p class="sub" id="mail-sub">Loading the example check…</p>
     <div id="mail-out"></div>
 
-    <div class="board phish" id="phish">
-      <div class="tile tile-head">
-        <h2>Read an email’s headers</h2>
-        <p class="sub">See the route it took, whether it passed SPF, DKIM and DMARC, and where replies really go. Read here in your browser; nothing is sent.</p>
-      </div>
-      <form id="phish-form" class="tile tile-paste" novalidate>
+    <div class="phish" id="phish">
+      <h2>Read an email’s headers</h2>
+      <p class="sub">See the route it took, whether it passed SPF, DKIM and DMARC, and where replies really go. Read here in your browser; nothing is sent.</p>
+      <form id="phish-form" class="paste" novalidate>
         <label for="phish-text">Raw headers</label>
-        <textarea id="phish-text" spellcheck="false" autocomplete="off" aria-describedby="phish-hint" rows="12"></textarea>
+        <textarea id="phish-text" spellcheck="false" autocomplete="off" aria-describedby="phish-hint" rows="10"></textarea>
         <p class="hint" id="phish-hint">Gmail: the three-dot menu, then Show original. Outlook: File, then Properties. Apple Mail: View, Message, All Headers.</p>
         <div class="paste-actions">
           <button type="submit" class="go">Read headers</button>
@@ -112,131 +98,36 @@
   </section>
 
   <section id="panel-pass" class="results" role="tabpanel" aria-labelledby="pass-heading" hidden>
-    <div class="board results-head">
-      <div class="tile tile-head">
-        <h2 id="pass-heading">Password check</h2>
-        <p class="sub" id="pass-sub">Loading the example check…</p>
-      </div>
-    </div>
+    <h2 id="pass-heading">Password check</h2>
+    <p class="sub" id="pass-sub">Loading the example check…</p>
     <div id="pass-out"></div>
-  </section>
-
-  <section class="how" aria-labelledby="how-heading">
-    <div class="how-top">
-      <h2 id="how-heading">How a scan runs</h2>
-      <a class="more" href="/how.html">Read how it works</a>
-    </div>
-    <ol class="stages">
-      <li class="stage stage-1" data-in>
-        <div class="stage-tile" data-ui>
-          <ul class="mini">
-            <li><span>https://example.org</span><b class="ok">Allowed</b></li>
-            <li><span>http://localhost</span><b class="no">Refused</b></li>
-            <li><span>http://169.254.169.254</span><b class="no">Refused</b></li>
-            <li><span>http://2130706433</span><b class="no">Refused</b></li>
-            <li><span>https://site.org:8443</span><b class="no">Refused</b></li>
-          </ul>
-        </div>
-        <h3>Checked</h3>
-        <p>The address must be a public http or https site on port 80 or 443. Tricks that spell 127.0.0.1 another way are caught.</p>
-      </li>
-      <li class="stage stage-2" data-in>
-        <div class="stage-tile" data-ui>
-          <ul class="mini">
-            <li><span>Look up example.org</span><b>A and AAAA</b></li>
-            <li><span>Every address public?</span><b class="ok">Yes</b></li>
-            <li><span>GET http://example.org/</span><b>301</b></li>
-            <li><span>Check the new address</span><b class="ok">Public</b></li>
-            <li><span>GET https://example.org/</span><b>200</b></li>
-            <li><span>Limits</span><b>5 hops · 8 s · 256 KB</b></li>
-          </ul>
-        </div>
-        <h3>Fetched</h3>
-        <p>Every address the name points to is checked before connecting, and again after each redirect.</p>
-      </li>
-      <li class="stage stage-3" data-in>
-        <div class="stage-tile" data-ui>
-          <ul class="mini mini-grade">
-            <li><span>Content-Security-Policy</span><b class="ok">Good</b></li>
-            <li><span>Strict-Transport-Security</span><b class="ok">Good</b></li>
-            <li><span>Framing</span><b class="ok">Good</b></li>
-            <li><span>Permissions-Policy</span><b class="weak">Weak</b></li>
-            <li><span>Cross-Origin-Opener-Policy</span><b class="weak">Weak</b></li>
-            <li><span>Cookie flags</span><b class="ok">Good</b></li>
-            <li><span>Server leaks</span><b class="ok">Good</b></li>
-          </ul>
-          <p class="mini-score">A · 87 of 100</p>
-        </div>
-        <h3>Graded</h3>
-        <p>Your browser grades each header and writes the fix. Only names and flags of cookies leave our server, never their values.</p>
-      </li>
-    </ol>
   </section>
 
   <section class="faq" aria-labelledby="faq-heading" id="questions">
     <h2 id="faq-heading">Questions</h2>
-    <div class="faq-list">
-      <details name="faq" open>
-        <summary>Does a good grade mean my site is secure?<span class="pm" aria-hidden="true"></span></summary>
-        <div class="answer"><div><p>No. Headers are a second line of defence: they limit the damage when something else goes wrong. They can’t fix a bug in your code, a weak password or an unpatched server.</p></div></div>
-      </details>
-      <details name="faq">
-        <summary>Why can’t I scan localhost or my router?<span class="pm" aria-hidden="true"></span></summary>
-        <div class="answer"><div><p>Because then anyone could use this server to reach places they shouldn’t, like cloud metadata addresses that hand out keys. This is called server-side request forgery, and refusing private addresses is the defence.</p></div></div>
-      </details>
-      <details name="faq">
-        <summary>Is the email I paste sent anywhere?<span class="pm" aria-hidden="true"></span></summary>
-        <div class="answer"><div><p>No. Header reading runs in this page. Domain checks send only the domain name, straight from your browser to a public DNS resolver.</p></div></div>
-      </details>
-      <details name="faq" id="faq-notfound">
-        <summary>Does “not found” mean my password is safe?<span class="pm" aria-hidden="true"></span></summary>
-        <div class="answer"><div><p>No. It means this exact password isn’t in Have I Been Pwned’s breach data. A short or predictable one can still be guessed. Make it long, such as three random words, or let a password manager make it.</p></div></div>
-      </details>
-      <details name="faq" id="faq-password">
-        <summary>Is the password I check sent anywhere?<span class="pm" aria-hidden="true"></span></summary>
-        <div class="answer"><div><p>No. Your browser turns it into a SHA-1 hash and sends only the first 5 of the hash’s 40 characters to Have I Been Pwned. The answer comes back as every known hash starting with those 5, and the match is made on this page. Neither our server nor theirs sees the password or the full hash.</p></div></div>
-      </details>
-      <details name="faq">
-        <summary>Do you keep the sites I scan?<span class="pm" aria-hidden="true"></span></summary>
-        <div class="answer"><div><p>Scans aren’t saved, and there are no accounts or trackers. Like any site on Cloudflare, requests show up in short-lived server logs.</p></div></div>
-      </details>
-      <details name="faq">
-        <summary>DKIM says not found, but my mail is signed.<span class="pm" aria-hidden="true"></span></summary>
-        <div class="answer"><div><p>DKIM keys live under a selector name that only your mail provider knows. We try 33 common ones. Paste a message’s headers and the selector is the s= value in DKIM-Signature.</p></div></div>
-      </details>
-      <details name="faq">
-        <summary>What does report-only mean?<span class="pm" aria-hidden="true"></span></summary>
-        <div class="answer"><div><p>A policy sent as Content-Security-Policy-Report-Only blocks nothing; it only reports what it would have blocked. It’s the safe way to test a policy, but it protects no one until it’s switched to the enforcing header.</p></div></div>
-      </details>
-      <details name="faq">
-        <summary>Why does my score differ from other checkers?<span class="pm" aria-hidden="true"></span></summary>
-        <div class="answer"><div><p>Every tool weighs headers differently. Here the weights are fixed and printed: the Content-Security-Policy is a quarter of the score because it does the most. Each result says exactly which items cost what.</p></div></div>
-      </details>
-    </div>
+    <details name="faq" open>
+      <summary>Does a good grade mean my site is secure?</summary>
+      <p>No. Headers are a second line of defence: they limit the damage when something else goes wrong. They can’t fix a bug in your code, a weak password or an unpatched server.</p>
+    </details>
+    <details name="faq" id="faq-password">
+      <summary>Is anything I check sent anywhere?</summary>
+      <p>A website scan sends the address to our server, which fetches it once and keeps nothing. Email headers are read in this page. A domain check sends only the name, straight to a public DNS resolver. A password is hashed here and only the first 5 of its 40 hash characters go to Have I Been Pwned.</p>
+    </details>
+    <details name="faq">
+      <summary>Why can’t I scan localhost or my router?</summary>
+      <p>Because then anyone could use this server to reach places they shouldn’t, like cloud metadata addresses that hand out keys. Refusing private addresses is the defence against this, called server-side request forgery.</p>
+    </details>
+    <p class="more-q"><a href="/how.html#questions">More questions</a></p>
   </section>
 </main>
 
-<footer class="board foot">
-  <div class="tile foot-statement">
-    <p id="foot-line">Most of these fixes are one line in one file.</p>
-    <p class="small">Free to use. No accounts, no tracking, scans not stored.</p>
-  </div>
-  <nav class="tile foot-nav" aria-label="Footer">
-    <a href="/#scan">Scan a website</a>
-    <a href="/#email">Check email records</a>
-    <a href="/#phish">Read email headers</a>
-    <a href="/#password">Check a password</a>
+<footer class="foot">
+  <p class="foot-mark">Header Audit</p>
+  <nav aria-label="Footer">
     <a href="/how.html">How it works</a>
+    <a href="/how.html#sources">Sources</a>
   </nav>
-  <div class="tile foot-sources">
-    <p>Every rule is sourced: MDN, OWASP, NIST, the NCSC, the RFCs and Have I Been Pwned.</p>
-    <a href="/how.html#sources">See the sources</a>
-  </div>
-  <div class="tile foot-mark" aria-hidden="true"><span>Header Audit</span></div>
-  <a class="tile foot-go" href="#scan">
-    <span>Scan a site</span>
-    <svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M10 38 38 10M16 10h22v22" fill="none" stroke="currentColor" stroke-width="4"/></svg>
-  </a>
+  <p class="foot-note">Free to use. No accounts, no tracking, scans not stored.</p>
 </footer>
 </body>
 </html>

@@ -1,6 +1,7 @@
 import { $, h, rise } from "./dom";
 import { SAMPLE_HEADERS } from "./sample";
-import { gradeScan, WEIGHTS, type Check, type Grade } from "../shared/grade";
+import { gradeScan, type Check, type Grade } from "../shared/grade";
+import type { Band, Orb } from "./orb";
 import { PLATFORMS, type Fix, type Platform } from "../shared/fixes";
 import { checkDomain, COMMON_SELECTORS, normaliseDomain, type EmailCheck, type EmailReport } from "../shared/email";
 import { dohMx, dohTxt } from "../shared/dns";
@@ -48,7 +49,35 @@ function watchEntrances(): void {
   });
 }
 
-// ---------- Rows: one band per check, one open at a time ----------
+// ---------- The orb: Three.js loads after first paint, never on the critical path ----------
+
+let orb: Orb | null = null;
+let pendingBands: Band[] | null = null;
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function showBands(bands: Band[]): void {
+  if (orb) orb.setBands(bands);
+  else pendingBands = bands;
+}
+
+function loadOrb(): void {
+  const canvas = document.querySelector<HTMLCanvasElement>("canvas.orb");
+  if (!canvas) return;
+  const go = async () => {
+    try {
+      const { mountOrb } = await import("./orb");
+      orb = mountOrb(canvas, still);
+      orb.setBands(pendingBands ?? []);
+      canvas.classList.add("is-on");
+    } catch {
+      // No WebGL: the hero stays as type on the dark field, which reads fine on its own.
+    }
+  };
+  if ("requestIdleCallback" in window) requestIdleCallback(() => void go(), { timeout: 1200 });
+  else setTimeout(() => void go(), 200);
+}
+
+// ---------- Rows: one band per check ----------
 
 interface RowModel {
   id: string;
@@ -70,7 +99,21 @@ interface RowModel {
 let rowSeq = 0;
 let preferredPlatform: Platform = "header";
 
-function renderRows(rows: RowModel[], openId: string | null): HTMLElement {
+/** Things to fix first, open; everything that passed folded into one row underneath. */
+function renderSplit(rows: RowModel[]): HTMLElement[] {
+  const bad = rows.filter((r) => r.level === "fail" || r.level === "warn");
+  const good = rows.filter((r) => r.level !== "fail" && r.level !== "warn");
+  const out: HTMLElement[] = [];
+  if (bad.length) out.push(h("h3", { class: "group-h" }, `${bad.length} to fix`), renderRows(bad, bad.map((r) => r.id)));
+  else out.push(h("p", { class: "all-good" }, "Nothing to fix."));
+  if (good.length) {
+    const fold = h("details", { class: "passed" }, h("summary", {}, `${good.length} passed`), renderRows(good, []));
+    out.push(fold);
+  }
+  return out;
+}
+
+function renderRows(rows: RowModel[], openIds: string[]): HTMLElement {
   const list = h("ul", { class: "rows" });
   const items: HTMLElement[] = [];
   for (const r of rows) {
@@ -86,12 +129,11 @@ function renderRows(rows: RowModel[], openId: string | null): HTMLElement {
     );
     const li = h("li", { class: "row", "data-level": r.level, "data-id": r.id }, h("h3", { class: "row-h" }, head), body);
     body.inert = true;
-    head.addEventListener("click", () => toggle(list, li));
+    head.addEventListener("click", () => setOpen(li, !li.classList.contains("is-open")));
     items.push(li);
     list.append(li);
   }
-  const open = items.find((li) => li.dataset.id === openId);
-  if (open) setOpen(open, true);
+  for (const li of items) if (openIds.includes(li.dataset.id ?? "")) setOpen(li, true);
   rise(items);
   return list;
 }
@@ -101,12 +143,6 @@ function setOpen(li: HTMLElement, open: boolean): void {
   li.querySelector(".row-head")?.setAttribute("aria-expanded", String(open));
   const body = li.querySelector<HTMLElement>(".row-body");
   if (body) body.inert = !open;
-}
-
-function toggle(list: HTMLElement, li: HTMLElement): void {
-  const wasOpen = li.classList.contains("is-open");
-  list.querySelectorAll<HTMLElement>(".row.is-open").forEach((o) => setOpen(o, false));
-  if (!wasOpen) setOpen(li, true);
 }
 
 function rowInner(r: RowModel): HTMLElement {
@@ -251,27 +287,10 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
       : h("span", {}, `Scanned ${new Date(facts.scannedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}. `, h("b", {}, `${g.checks.filter((c) => c.weight).length} checks`), ", worth 100 points."),
   );
 
-  const perfect = g.checks.filter((c) => c.weight && !c.cost).length;
-  const graded = g.checks.filter((c) => c.weight).length;
-  const losses = h(
-    "div",
-    { class: "tile losses", "data-ui": true },
-    h("h3", {}, "Where the points went"),
-    g.losses.length
-      ? h(
-          "ul",
-          { class: "ledger" },
-          g.losses.map((l) => h("li", {}, h("span", {}, l.name), h("b", {}, `−${l.cost} of ${WEIGHTS[l.id as keyof typeof WEIGHTS] ?? l.cost}`))),
-          h("li", { class: "total" }, h("span", {}, "Score"), h("b", {}, `${g.score} of 100`)),
-        )
-      : h("p", {}, "Nothing lost. Every check got full marks."),
-    h("p", { class: "ledger-note" }, `Full marks on ${perfect} of ${graded} checks. Open any row below for the fix.`),
-  );
-
   const route = h(
-    "div",
-    { class: "tile route", "data-ui": true },
-    h("h3", {}, "The route we took"),
+    "details",
+    { class: "route" },
+    h("summary", {}, "The route we took"),
     h(
       "ol",
       { class: "hops" },
@@ -279,7 +298,6 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
         h("li", {}, h("span", { class: "u" }, hop.url), h("span", { class: "s" }, String(hop.status)), h("span", { class: "a" }, `Checked ${hop.address}: public${hop.location ? `, sent on to ${host(new URL(hop.location, hop.url).toString())}` : ""}`)),
       ),
     ),
-    h("p", { class: "route-also" }, "Also checked"),
     h(
       "ol",
       { class: "hops" },
@@ -299,22 +317,22 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
   );
 
   const grade = h(
-    "div",
-    { class: "grade", "data-band": band(g.letter), "data-ui": true },
-    h("p", { class: "grade-letter", "aria-label": `Grade ${g.letter}` }, h("span", {}, g.letter)),
-    h("div", {}, h("p", { class: "grade-score" }, `${g.score} of 100`), h("p", { class: "grade-meta" }, site)),
+    "p",
+    { class: "grade", "data-band": band(g.letter) },
+    h("span", { class: "grade-letter" }, g.letter),
+    h("span", { class: "grade-score" }, `${g.score} of 100`),
   );
 
-  const summary = h("div", { class: "board summary" }, grade, losses, route);
-  rise([grade, losses, route]);
-  const worst = [...g.checks].sort((a, b) => b.cost - a.cost)[0];
   const ordered = [...g.checks].sort((x, y) => (y.cost ?? 0) - (x.cost ?? 0));
-  const rows = renderRows(ordered.map((c) => checkToRow(c, g)), worst && worst.cost ? worst.id : "csp");
-  $("#web-out").replaceChildren(summary, rows);
+  const parts = [grade, ...renderSplit(ordered.map((c) => checkToRow(c, g))), route];
+  rise(parts);
+  $("#web-out").replaceChildren(...parts);
+  // One ribbon per graded check, as long as the share of its points it kept.
+  showBands(g.checks.filter((c) => c.weight).map((c) => ({ score: 1 - c.cost / c.weight })));
 }
 
 function renderFailure(out: HTMLElement, title: string, text: string): void {
-  out.replaceChildren(h("div", { class: "board summary" }, h("div", { class: "tile failbox", role: "alert" }, h("h3", {}, title), h("p", {}, text))));
+  out.replaceChildren(h("div", { class: "failbox", role: "alert" }, h("h3", {}, title), h("p", {}, text)));
 }
 
 const ERROR_TITLE: Partial<Record<ScanError["code"], string>> = {
@@ -353,6 +371,7 @@ async function scanWeb(raw: string): Promise<void> {
   panel.setAttribute("aria-busy", "true");
   btn.disabled = true;
   btn.textContent = "Scanning…";
+  orb?.stir();
   $("#web-sub").textContent = `Fetching ${raw.trim()}. This takes a few seconds.`;
   try {
     const res = await fetch("/api/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: raw.trim() }), signal: webBusy.signal });
@@ -378,7 +397,7 @@ async function scanWeb(raw: string): Promise<void> {
     panel.classList.remove("busy");
     panel.removeAttribute("aria-busy");
     btn.disabled = false;
-    btn.textContent = "Scan headers";
+    btn.textContent = "Scan";
   }
 }
 
@@ -396,15 +415,15 @@ function renderMail(r: EmailReport, example: boolean): void {
       : h("span", {}, "Checked just now, straight from your browser."),
   );
   const grade = h(
-    "div",
-    { class: "grade", "data-band": band(r.letter), "data-ui": true },
-    h("p", { class: "grade-letter", "aria-label": `Grade ${r.letter}` }, h("span", {}, r.letter)),
-    h("p", { class: "verdict-text" }, r.verdict),
+    "p",
+    { class: "grade", "data-band": band(r.letter) },
+    h("span", { class: "grade-letter" }, r.letter),
+    h("span", { class: "grade-score" }, r.verdict),
   );
   const looked = h(
-    "div",
-    { class: "tile looked", "data-ui": true },
-    h("h3", {}, "What we looked up"),
+    "details",
+    { class: "route" },
+    h("summary", {}, "What we looked up"),
     h(
       "ul",
       { class: "ledger" },
@@ -415,9 +434,9 @@ function renderMail(r: EmailReport, example: boolean): void {
     ),
     h("p", { class: "ledger-note" }, "SPF and DMARC decide the grade. DKIM is graded when a key is found."),
   );
-  rise([grade, looked]);
-  const firstBad = r.checks.find((c) => c.level === "fail") ?? r.checks.find((c) => c.level === "warn");
-  $("#mail-out").replaceChildren(h("div", { class: "board summary" }, grade, looked), renderRows(r.checks.map(emailToRow), firstBad?.id ?? "dmarc"));
+  const parts = [grade, ...renderSplit(r.checks.map(emailToRow)), looked];
+  rise(parts);
+  $("#mail-out").replaceChildren(...parts);
 }
 
 let mailBusy: AbortController | null = null;
@@ -458,7 +477,7 @@ async function checkMail(raw: string): Promise<void> {
   } finally {
     panel.classList.remove("busy");
     btn.disabled = false;
-    btn.textContent = "Check records";
+    btn.textContent = "Check";
   }
 }
 
@@ -605,23 +624,18 @@ function renderPass(r: PwnedResult, example: boolean): void {
   );
 
   const verdict = h(
-    "div",
-    { class: "grade pw-verdict", "data-band": found ? "fail" : "pass", "data-ui": true },
-    h("p", { class: "pw-count" }, h("span", {}, num.format(r.count))),
-    h(
-      "div",
-      {},
-      h("p", { class: "grade-score" }, found ? `${r.count === 1 ? "time" : "times"} in breach data` : "times in breach data"),
-      h("p", { class: "pw-advice" }, found ? "Stop using it, everywhere it’s used." : "That alone doesn’t make it strong."),
-    ),
+    "p",
+    { class: "grade", "data-band": found ? "fail" : "pass" },
+    h("span", { class: "grade-letter" }, num.format(r.count)),
+    h("span", { class: "grade-score" }, `${r.count === 1 ? "time" : "times"} in breach data. ${found ? "Stop using it, everywhere it’s used." : "That alone doesn’t make it strong."}`),
   );
 
   const left = (what: string, value: string | null, sent: boolean) =>
     h("li", {}, h("span", {}, what, value ? h("code", {}, value) : null), h("b", { class: "chip", "data-level": sent ? "info" : "pass" }, sent ? "Sent" : "Stayed here"));
   const ledger = h(
     "div",
-    { class: "tile pw-ledger", "data-ui": true },
-    h("h3", {}, "What left this page"),
+    { class: "pw-ledger" },
+    h("h4", {}, "What left this page"),
     h(
       "ul",
       { class: "ledger" },
@@ -681,7 +695,6 @@ function renderPass(r: PwnedResult, example: boolean): void {
   );
 
   const steps = h("ol", { class: "stages pw-steps" }, step1, step2, step3);
-  const explainHead = h("div", { class: "how-top pw-explain-top" }, h("h2", {}, "How the check stays private"), h("a", { class: "more", href: "/how.html#password" }, "Read how it works"));
 
   const advice = found
     ? [
@@ -696,14 +709,16 @@ function renderPass(r: PwnedResult, example: boolean): void {
       ];
   const next = h(
     "div",
-    { class: "tile pw-next" },
-    h("h3", {}, found ? "What to do now" : "Keep it that way"),
+    { class: "pw-next" },
+    h("h3", { class: "group-h" }, found ? "What to do now" : "Keep it that way"),
     h("ul", { class: "pw-tips" }, advice.map(([t, d]) => h("li", {}, h("b", {}, t), h("p", {}, d)))),
-    h("a", { class: "more", href: "/how.html#sources" }, "Where this advice comes from"),
   );
 
-  rise([verdict, ledger, step1, step2, step3, next]);
-  $("#pass-out").replaceChildren(h("div", { class: "board summary" }, verdict, ledger), h("section", { class: "pw-explain", "aria-label": "How the check stays private" }, explainHead, steps), h("div", { class: "board pw-after" }, next));
+  const explain = h("details", { class: "route pw-explain" }, h("summary", {}, "How the check stays private"), ledger, steps, h("a", { class: "more", href: "/how.html#password" }, "Read how it works"));
+
+  const parts = [verdict, next, explain];
+  rise(parts);
+  $("#pass-out").replaceChildren(...parts);
 }
 
 let passBusy: AbortController | null = null;
@@ -769,14 +784,7 @@ function selectTab(which: Tab, focus = false): void {
     if (on && focus) b.focus();
   }
   document.body.dataset.tab = which;
-  // The closing call to action and the open question follow the tab, so the password tab isn't framed as a header scan.
-  const go = document.querySelector<HTMLAnchorElement>(".foot-go");
-  if (go) {
-    go.href = which === "pass" ? "#password" : which === "mail" ? "#email" : "#scan";
-    go.querySelector("span")!.textContent = which === "pass" ? "Check a password" : which === "mail" ? "Check email records" : "Scan a site";
-  }
-  const line = document.querySelector("#foot-line");
-  if (line) line.textContent = which === "pass" ? "Your password never leaves this page." : "Most of these fixes are one line in one file.";
+  // The open question follows the tab, so the password tab leads with where the password goes.
   const faq = document.querySelector<HTMLDetailsElement>(which === "pass" ? "#faq-password" : ".faq details");
   if (faq) faq.open = true;
   // Leaving the password tab clears the field, so a typed password never sits in a hidden input.
@@ -803,6 +811,7 @@ async function loadExample<T>(path: string): Promise<T | null> {
 
 async function start(): Promise<void> {
   watchEntrances();
+  loadOrb();
   const tabs = $(".tabs");
   for (const t of tabs.querySelectorAll<HTMLButtonElement>("[role=tab]")) {
     t.addEventListener("click", () => selectTab(tabOf(t)));
