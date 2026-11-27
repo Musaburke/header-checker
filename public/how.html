@@ -13,11 +13,13 @@
 <script type="module" src="/app.js"></script>
 </head>
 <body data-page="how">
-<a class="skip" href="#ssrf">Skip to the content</a>
-<header class="nav">
-  <a class="wordmark" href="/">Header Audit</a>
+<a class="skip" href="#scan-steps">Skip to the content</a>
+<header class="nav is-scrolled" data-nav>
+  <a class="wordmark" href="/"><svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle class="logo-track" cx="16" cy="16" r="10.5"/><circle class="logo-ring" cx="16" cy="16" r="10.5" pathLength="100"/></svg><span>Header Audit</span></a>
   <nav aria-label="Main">
-    <a href="/">Scan a site</a>
+    <a href="/#scan">Check</a>
+    <a href="/how.html" aria-current="page">How it works</a>
+    <a class="nav-go" href="/#scan">Scan a site</a>
   </nav>
 </header>
 
@@ -29,6 +31,18 @@
     </div>
   </section>
 
+  <div class="how-layout">
+  <nav class="how-menu glass" aria-label="On this page">
+    <a href="#scan-steps">How a scan runs</a>
+    <a href="#ssrf">Can’t be abused</a>
+    <a href="#headers">Scoring</a>
+    <a href="#email">Email checks</a>
+    <a href="#password">Password check</a>
+    <a href="#big-sites">Why big sites score low</a>
+    <a href="#questions">Questions</a>
+    <a href="#sources">Sources</a>
+  </nav>
+  <div class="how-chapters">
   <section class="chapter" id="scan-steps" aria-labelledby="scan-steps-heading">
     <h2 id="scan-steps-heading">How a scan runs</h2>
     <ol class="how-steps">
@@ -242,6 +256,16 @@ Add-Padding: true</code></pre>
     </div>
   </section>
 
+  <section class="chapter" id="big-sites" aria-labelledby="big-heading">
+    <h2 id="big-heading">Why big sites can score low</h2>
+    <div class="chapter-body">
+      <div class="prose">
+        <p>Google’s homepage scores an F here. That isn’t a mistake: it sends its Content-Security-Policy in report-only mode, which logs problems but blocks nothing, and it doesn’t send Strict-Transport-Security on that page.</p>
+        <p>Big companies often protect themselves in ways headers can’t show. Browsers ship with Google’s “always use https” rule built in, and a homepage with no login or private data is low risk. Their sign-in and mail pages send much stricter headers: try <code>accounts.google.com</code>.</p>
+        <p>So the grade answers one narrow question: does this page send the protective headers? It doesn’t say whether a company is secure.</p>
+      </div>
+    </div>
+  </section>
   <section class="chapter faq" id="questions" aria-labelledby="questions-heading">
     <h2 id="questions-heading">Questions</h2>
     <details name="faq">
@@ -305,6 +329,8 @@ Add-Padding: true</code></pre>
       </ul>
     </div>
   </section>
+  </div>
+  </div>
 </main>
 
 <footer class="foot">

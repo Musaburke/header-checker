@@ -16,3 +16,19 @@ export const PLAIN: Record<string, string> = {
   leaks: "The server says exactly what software it runs, which tells attackers what to try.",
   xxss: "An old, retired header is still being sent. Harmless, but worth removing.",
 };
+
+/** The same, for the email domain checks. */
+export const EMAIL_PLAIN: Record<string, string> = {
+  spf: "Anyone could send email that claims to come from this domain, from any server.",
+  dkim: "Mail from this domain isn’t signed, so receivers can’t tell if it was changed or faked.",
+  dmarc: "Inboxes aren’t told what to do with fake mail from this domain, so most of it gets delivered.",
+  mx: "This domain doesn’t say where its own mail should go.",
+};
+
+/** Big providers run their own records; a person can't change them, so the result is about the provider. */
+export const PROVIDERS: Record<string, string> = {
+  "gmail.com": "Google", "googlemail.com": "Google", "outlook.com": "Microsoft", "hotmail.com": "Microsoft",
+  "live.com": "Microsoft", "msn.com": "Microsoft", "icloud.com": "Apple", "me.com": "Apple", "mac.com": "Apple",
+  "yahoo.com": "Yahoo", "yahoo.co.uk": "Yahoo", "aol.com": "AOL", "proton.me": "Proton", "protonmail.com": "Proton",
+  "gmx.com": "GMX", "zoho.com": "Zoho",
+};

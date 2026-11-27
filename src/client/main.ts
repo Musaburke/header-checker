@@ -1,7 +1,7 @@
 import { $, h, rise } from "./dom";
 import { SAMPLE_HEADERS } from "./sample";
 import { gradeScan, type Check, type Grade } from "../shared/grade";
-import { PLAIN } from "../shared/plain";
+import { EMAIL_PLAIN, PLAIN, PROVIDERS } from "../shared/plain";
 import { PLATFORMS, type Fix, type Platform } from "../shared/fixes";
 import { checkDomain, COMMON_SELECTORS, normaliseDomain, type EmailCheck, type EmailReport } from "../shared/email";
 import { dohMx, dohTxt } from "../shared/dns";
@@ -104,6 +104,8 @@ function watchHero(): void {
 interface RowModel {
   id: string;
   name: string;
+  /** What could happen, in plain words. Shown first; the header name sits under it. */
+  plain?: string;
   level: Level;
   status: string;
   value: string | null;
@@ -126,7 +128,7 @@ function renderSplit(rows: RowModel[]): HTMLElement[] {
   const bad = rows.filter((r) => r.level === "fail" || r.level === "warn");
   const good = rows.filter((r) => r.level !== "fail" && r.level !== "warn");
   const out: HTMLElement[] = [];
-  if (bad.length) out.push(h("h3", { class: "group-h" }, `${bad.length} to fix`), renderRows(bad, bad.map((r) => r.id)));
+  if (bad.length) out.push(h("h3", { class: "group-h" }, `${bad.length} to fix`), renderRows(bad, []));
   else out.push(h("p", { class: "all-good" }, "Nothing to fix."));
   if (good.length) {
     const fold = h("details", { class: "passed" }, h("summary", {}, `${good.length} passed`), renderRows(good, []));
@@ -144,7 +146,9 @@ function renderRows(rows: RowModel[], openIds: string[]): HTMLElement {
     const head = h(
       "button",
       { type: "button", class: "row-head", id: `${id}-head`, "aria-expanded": "false", "aria-controls": `${id}-body` },
-      h("span", { class: "row-name" }, r.name),
+      r.plain && (r.level === "fail" || r.level === "warn")
+        ? h("span", { class: "row-name" }, h("span", { class: "row-plain" }, r.plain), h("span", { class: "row-tech" }, `${r.name}${r.cost ? ` · −${r.cost} points` : ""}`))
+        : h("span", { class: "row-name" }, r.name),
       h("span", { class: "row-status" }, h("span", {}, r.status)),
       h("span", { class: `row-cost${r.cost ? "" : " zero"}` }, r.weight === undefined ? "" : r.cost ? `−${r.cost}` : r.weight ? "0" : "–"),
       h("span", { class: "row-mark" }, WORD[r.level]),
@@ -290,10 +294,60 @@ function arrowTabs(e: KeyboardEvent, list: HTMLElement, choose: (b: HTMLButtonEl
   choose(btns[next]);
 }
 
+// ---------- Results layout: cards on the left, a sticky summary on the right ----------
+
+/** A glass ring cut into one segment per check: each fills by the share of points kept, so a gap is a loss. */
+function ring(parts: Array<{ name: string; kept: number }>, letter: string, band: Level): SVGSVGElement {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 120 120");
+  svg.setAttribute("class", "ring");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Grade ${letter}`);
+  const n = parts.length, gap = 3.2, r = 50, c = 2 * Math.PI * r, seg = c / n;
+  parts.forEach((p, i) => {
+    const track = document.createElementNS(NS, "circle");
+    const fill = document.createElementNS(NS, "circle");
+    for (const el of [track, fill]) {
+      el.setAttribute("cx", "60"); el.setAttribute("cy", "60"); el.setAttribute("r", String(r));
+      el.setAttribute("transform", `rotate(${-90 + (i * 360) / n} 60 60)`);
+    }
+    track.setAttribute("class", "ring-track");
+    track.setAttribute("stroke-dasharray", `${seg - gap} ${c}`);
+    fill.setAttribute("class", "ring-fill");
+    fill.setAttribute("stroke-dasharray", `${Math.max(0, (seg - gap) * p.kept)} ${c}`);
+    const t = document.createElementNS(NS, "title");
+    t.textContent = `${p.name}: ${Math.round(p.kept * 100)}% kept`;
+    track.append(t);
+    svg.append(track);
+    if (p.kept > 0.01) svg.append(fill);
+  });
+  const txt = document.createElementNS(NS, "text");
+  txt.setAttribute("x", "60"); txt.setAttribute("y", "60"); txt.setAttribute("class", `ring-letter band-${band}`);
+  txt.setAttribute("text-anchor", "middle"); txt.setAttribute("dominant-baseline", "central");
+  txt.textContent = letter;
+  svg.append(txt);
+  return svg;
+}
+
+function scanAnother(label: string): HTMLElement {
+  const a = h("a", { class: "again", href: "/" }, label);
+  a.addEventListener("click", (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    document.querySelector<HTMLInputElement>(".ask:not([hidden]) input, .ask:not([hidden]) textarea")?.focus({ preventScroll: true });
+  });
+  return a;
+}
+
+function layout(main: HTMLElement[], aside: Element[]): HTMLElement {
+  return h("div", { class: "res-grid" }, h("div", { class: "res-main" }, main), h("aside", { class: "res-side glass" }, aside as Node[]));
+}
+
 // ---------- Website results ----------
 
 function checkToRow(c: Check, g: Grade): RowModel {
-  const row: RowModel = { ...c, details: c.details.map((d) => ({ level: d.level, text: d.text, directive: d.directive })) };
+  const row: RowModel = { ...c, plain: PLAIN[c.id], details: c.details.map((d) => ({ level: d.level, text: d.text, directive: d.directive })) };
   if (c.id === "csp" && g.csp.policies.length) row.directives = g.csp.policies.flatMap((p) => p.directives);
   return row;
 }
@@ -338,17 +392,17 @@ function renderWeb(facts: ScanFacts, example: boolean): void {
     ),
   );
 
-  const grade = h(
-    "p",
-    { class: "grade", "data-band": band(g.letter) },
-    h("span", { class: "grade-letter" }, g.letter),
-    h("span", { class: "grade-score" }, `${g.score} of 100`),
-  );
-
+  const graded = g.checks.filter((c) => c.weight);
+  const side = [
+    ring(graded.map((c) => ({ name: c.name, kept: 1 - c.cost / c.weight })), g.letter, band(g.letter)),
+    h("p", { class: "side-score" }, `${g.score} of 100`),
+    h("p", { class: "side-counts" }, `${graded.filter((c) => c.cost).length} to fix · ${graded.filter((c) => !c.cost).length} passed`),
+    scanAnother("Scan another site"),
+  ];
   const ordered = [...g.checks].sort((x, y) => (y.cost ?? 0) - (x.cost ?? 0));
-  const parts = [grade, ...renderSplit(ordered.map((c) => checkToRow(c, g))), route];
-  rise(parts);
-  $("#web-out").replaceChildren(...parts);
+  const main = [...renderSplit(ordered.map((c) => checkToRow(c, g))), route];
+  rise(main);
+  $("#web-out").replaceChildren(layout(main, side));
 }
 
 function renderFailure(out: HTMLElement, title: string, text: string): void {
@@ -422,22 +476,21 @@ async function scanWeb(raw: string): Promise<void> {
 // ---------- Email records ----------
 
 function emailToRow(c: EmailCheck): RowModel {
-  return { id: c.id, name: c.name, level: c.level, status: c.status, value: c.value, stops: c.stops, found: c.found, details: c.details, fix: null, record: c.fix, recordNote: c.fixNote };
+  return { id: c.id, name: c.name, plain: EMAIL_PLAIN[c.id], level: c.level, status: c.status, value: c.value, stops: c.stops, found: c.found, details: c.details, fix: null, record: c.fix, recordNote: c.fixNote };
 }
 
 function renderMail(r: EmailReport, example: boolean): void {
-  $("#mail-heading").textContent = `Email records for ${r.domain}`;
+  $("#mail-heading").textContent = `Can someone fake email from ${r.domain}?`;
   $("#mail-sub").replaceChildren(
     example
       ? h("span", {}, h("b", {}, "Example check"), ` of ${r.domain}, taken ${dateFmt.format(new Date(r.checkedAt))}. Check your own domain above.`)
       : h("span", {}, "Checked just now, straight from your browser."),
   );
-  const grade = h(
-    "p",
-    { class: "grade", "data-band": band(r.letter) },
-    h("span", { class: "grade-letter" }, r.letter),
-    h("span", { class: "grade-score" }, r.verdict),
-  );
+  const provider = PROVIDERS[r.domain];
+  const note = provider
+    ? h("div", { class: "provider-note" }, h("p", {}, h("b", {}, `${r.domain} is run by ${provider}.`), ` This checks whether someone could fake email from @${r.domain}. ${provider} sets these records, not you, so there’s nothing for you to change. It says nothing about your own inbox or account.`))
+    : null;
+  const core = r.checks.filter((c) => c.id !== "mx");
   const looked = h(
     "details",
     { class: "route" },
@@ -452,9 +505,14 @@ function renderMail(r: EmailReport, example: boolean): void {
     ),
     h("p", { class: "ledger-note" }, "SPF and DMARC decide the grade. DKIM is graded when a key is found."),
   );
-  const parts = [grade, ...renderSplit(r.checks.map(emailToRow)), looked];
-  rise(parts);
-  $("#mail-out").replaceChildren(...parts);
+  const side = [
+    ring(core.map((c) => ({ name: c.name, kept: c.level === "pass" ? 1 : c.level === "warn" ? 0.5 : 0 })), r.letter, band(r.letter)),
+    h("p", { class: "side-verdict" }, r.verdict),
+    scanAnother("Check another domain"),
+  ];
+  const main = [...(note ? [note] : []), ...renderSplit(r.checks.map(emailToRow)), looked];
+  rise(main);
+  $("#mail-out").replaceChildren(layout(main, side));
 }
 
 let mailBusy: AbortController | null = null;
@@ -575,9 +633,9 @@ function renderPhish(r: PhishReport, sample: boolean): void {
     ),
   );
 
-  const parts = [verdict, authTile("spf", "SPF"), authTile("dkim", "DKIM"), authTile("dmarc", "DMARC"), addresses, route, signals];
-  rise(parts);
-  out.replaceChildren(...parts);
+  const main = [signals, addresses, route];
+  rise(main);
+  out.replaceChildren(layout(main, [verdict, h("div", { class: "auth-row" }, authTile("spf", "SPF"), authTile("dkim", "DKIM"), authTile("dmarc", "DMARC")), scanAnother("Check another email")]));
 }
 
 // ---------- Password breach check ----------
@@ -640,13 +698,6 @@ function renderPass(r: PwnedResult, example: boolean): void {
     example
       ? h("span", {}, h("b", {}, "Example check"), `, taken ${dateFmt.format(new Date(r.checkedAt))}. Check your own above.`)
       : h("span", {}, "Checked just now. Only the first 5 characters, ", h("b", {}, r.prefix), ", left this page."),
-  );
-
-  const verdict = h(
-    "p",
-    { class: "grade", "data-band": found ? "fail" : "pass" },
-    h("span", { class: "grade-letter" }, num.format(r.count)),
-    h("span", { class: "grade-score" }, `${r.count === 1 ? "time" : "times"} in breach data. ${found ? "Stop using it, everywhere it’s used." : "That alone doesn’t make it strong."}`),
   );
 
   const left = (what: string, value: string | null, sent: boolean) =>
@@ -735,9 +786,14 @@ function renderPass(r: PwnedResult, example: boolean): void {
 
   const explain = h("details", { class: "route pw-explain" }, h("summary", {}, "How the check stays private"), ledger, steps, h("a", { class: "more", href: "/how.html#password" }, "Read how it works"));
 
-  const parts = [verdict, next, explain];
-  rise(parts);
-  $("#pass-out").replaceChildren(...parts);
+  const side = [
+    h("p", { class: `side-big band-${found ? "fail" : "pass"}` }, num.format(r.count)),
+    h("p", { class: "side-verdict" }, `${r.count === 1 ? "time" : "times"} in breach data. ${found ? "Change it everywhere it’s used." : "Not found, but that alone doesn’t make it strong."}`),
+    scanAnother("Check another password"),
+  ];
+  const main = [next, explain];
+  rise(main);
+  $("#pass-out").replaceChildren(layout(main, side));
 }
 
 let passBusy: AbortController | null = null;
@@ -918,5 +974,27 @@ async function start(): Promise<void> {
   else $("#mail-sub").textContent = "Check a domain above to see its email records graded.";
 }
 
+/** How it works: the side menu lights the chapter you're reading. */
+function watchMenu(): void {
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".how-menu a")];
+  if (!links.length) return;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        links.forEach((a) => a.classList.toggle("is-here", a.hash === `#${e.target.id}`));
+      }
+    },
+    { rootMargin: "-30% 0px -60% 0px" },
+  );
+  links.forEach((a) => {
+    const t = document.querySelector(a.hash);
+    if (t) io.observe(t);
+  });
+}
+
 if (document.body.dataset.page === "tool") void start();
-else watchEntrances();
+else {
+  watchEntrances();
+  watchMenu();
+}

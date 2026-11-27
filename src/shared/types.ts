@@ -20,6 +20,8 @@ export interface HttpsRedirectFact {
   status?: number;
   location?: string;
   note?: string;
+  /** True when port 80 didn't answer in time: unknown, so it's flagged rather than passed. */
+  timedOut?: boolean;
 }
 
 export interface ScanFacts {

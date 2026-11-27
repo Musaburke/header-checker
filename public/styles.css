@@ -216,7 +216,7 @@ code, pre { font-family: var(--code); }
 /* Questions: one centred block, title on top, so no heading sits beside empty space. */
 .faq > * { width: 100%; max-width: 820px; margin-left: auto; margin-right: auto; }
 .faq > h2 { text-align: center; }
-.results { padding-top: 24px; }
+.results { padding-top: 24px; max-width: calc(1200px + 2 * var(--margin)); }
 .results[hidden] { display: none; }
 .results > h2, .phish > h2, .faq > h2 { font-size: var(--step-head); font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; overflow-wrap: anywhere; }
 .results > .sub, .phish > .sub { margin-top: 8px; color: var(--muted); max-width: 60ch; }
@@ -478,13 +478,15 @@ body[data-tab="pass"] .faq > h2 { order: -2; }
 }
 
 /* ---------- How it works page ---------- */
-body[data-page="how"] .nav { position: static; }
-.page-head, .chapter { width: 100%; max-width: calc(var(--column) + 2 * var(--margin)); margin: 0 auto; padding: 0 var(--margin); }
-.page-head { padding-top: clamp(48px, 8vw, 96px); }
+
+.page-head { width: 100%; max-width: calc(1200px + 2 * var(--margin)); margin: 0 auto; padding: 0 var(--margin); }
+.chapter { width: 100%; padding: 0; }
+.page-head { padding-top: clamp(110px, 12vw, 150px); }
 .page-head .tile { display: flex; flex-direction: column; gap: 18px; }
 .page-head h1 { font-size: clamp(2.5rem, 1.5rem + 4vw, 4.5rem); font-weight: 500; letter-spacing: -0.045em; line-height: 1; }
 .page-head p { font-size: var(--step-lead); line-height: 1.45; max-width: 52ch; }
-.chapter { padding-top: var(--section); }
+.chapter { padding-top: clamp(72px, 8vw, 112px); scroll-margin-top: 80px; }
+.chapter h2::before { content: ""; display: block; width: 28px; height: 3px; border-radius: 2px; background: var(--violet); margin-bottom: 16px; }
 .chapter > h2 { font-size: var(--step-head); font-weight: 500; letter-spacing: -0.035em; line-height: 1.05; margin-bottom: 24px; }
 .chapter-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .prose { display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; }
@@ -607,4 +609,55 @@ body[data-view="results"] .hero h1, body[data-view="results"] .lead { display: n
 @media (max-width: 900px) {
   .what { grid-template-columns: 1fr; }
   .why-cards, .group-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- Results: cards left, sticky summary right ---------- */
+.res-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+.res-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.res-side { position: sticky; top: 88px; padding: 24px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.ring { width: 190px; height: 190px; }
+.ring circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+.ring-track { stroke: rgb(255 255 255 / 0.08); }
+.ring-fill { stroke: var(--accent); }
+.ring-letter { font: 500 52px var(--font); letter-spacing: -0.05em; fill: var(--ink); }
+.ring-letter.band-pass { fill: var(--accent); }
+.side-score { font-size: 1.375rem; font-weight: 500; }
+.side-counts, .side-verdict { color: #b3b9c1; font-size: 1rem; max-width: 30ch; }
+.side-big { font-size: clamp(2.5rem, 1.5rem + 3vw, 3.5rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1; overflow-wrap: anywhere; }
+.side-big.band-pass { color: var(--accent); }
+.again { margin-top: 6px; padding: 10px 18px; border-radius: 999px; background: rgb(255 255 255 / 0.08); text-decoration: none; font-weight: 500; transition: background-color var(--t-hover) ease, transform var(--t-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .again:hover { background: rgb(255 255 255 / 0.14); } }
+.again:active { transform: scale(0.97); }
+.res-main .rows { gap: 14px; }
+.res-main .row { border-radius: 16px; }
+.row-name { display: flex; flex-direction: column; gap: 3px; }
+.row-plain { font-size: 1.0625rem; font-weight: 500; line-height: 1.35; }
+.row-tech { font-size: 0.875rem; color: #b3b9c1; font-weight: 400; }
+.res-main .group-h { margin-top: 4px; }
+.provider-note { background: rgb(139 108 240 / 0.1); box-shadow: inset 0 0 0 1px rgb(139 108 240 / 0.35); border-radius: 16px; padding: 16px 18px; }
+.provider-note b { font-weight: 600; }
+.res-side .verdict { padding: 0; align-items: center; }
+.res-side .verdict h3 { font-size: 1.75rem; }
+.auth-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.res-side .auth { padding: 10px; background: rgb(0 0 0 / 0.25); text-align: left; }
+.res-side .auth p { font-size: 0.75rem; }
+.phish-out { display: block; margin-top: 28px; }
+@media (max-width: 900px) {
+  .res-grid { grid-template-columns: 1fr; }
+  .res-side { position: static; order: -1; }
+}
+
+/* ---------- How it works: sticky menu + chapters ---------- */
+.how-layout { width: 100%; max-width: calc(1200px + 2 * var(--margin)); margin: 0 auto; padding: 0 var(--margin); display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+.how-menu { position: sticky; top: 96px; margin-top: clamp(72px, 8vw, 112px); padding: 12px; border-radius: 20px; display: flex; flex-direction: column; gap: 2px; }
+.how-menu a { padding: 9px 12px; border-radius: 10px; color: #b3b9c1; text-decoration: none; font-size: 0.9375rem; transition: background-color var(--t-hover) ease, color var(--t-hover) ease; }
+@media (hover: hover) and (pointer: fine) { .how-menu a:hover { background: rgb(255 255 255 / 0.08); color: var(--ink); } }
+.how-menu a.is-here { background: rgb(255 255 255 / 0.1); color: var(--ink); }
+.how-chapters { min-width: 0; max-width: 820px; }
+.how-chapters .faq { padding-top: clamp(72px, 8vw, 112px); max-width: none; }
+.how-chapters .faq > * { max-width: none; }
+.how-chapters .faq > h2 { text-align: left; }
+@media (max-width: 900px) {
+  .how-layout { grid-template-columns: 1fr; }
+  .how-menu { position: static; margin-top: 32px; flex-direction: row; flex-wrap: wrap; }
 }

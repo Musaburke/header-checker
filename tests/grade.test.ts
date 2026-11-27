@@ -124,6 +124,11 @@ describe("gradeScan: https redirect", () => {
   it("no redirect fails; closed port 80 is free", () => {
     expect(check(gradeScan(facts({ httpsRedirect: { redirectsToHttps: false } })), "https").cost).toBe(10);
     expect(check(gradeScan(facts({ httpsRedirect: { redirectsToHttps: null, note: "x" } })), "https").cost).toBe(0);
+    // A timeout is unknown, not a pass: flagged, no points either way.
+    const slow = check(gradeScan(facts({ httpsRedirect: { redirectsToHttps: null, timedOut: true } })), "https");
+    expect(slow.level).toBe("warn");
+    expect(slow.status).toBe("Couldn't check");
+    expect(slow.cost).toBe(0);
   });
 });
 
