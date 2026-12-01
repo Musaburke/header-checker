@@ -51,6 +51,8 @@ docs/         threat-model.md, sources.md
 
 Every rule and claim is sourced in [docs/sources.md](docs/sources.md).
 
+Fonts: Switzer (Fontshare) and Instrument Serif (SIL Open Font License), served from `public/fonts/`.
+
 ## Deploy
 
 One Cloudflare Worker serves the pages in `public/` and runs `/api/*`. Live since 27 Nov 2026 on Workers (`header-audit`). To redeploy:
