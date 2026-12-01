@@ -9,3 +9,4 @@ public/app.js.map
 .dev-public/
 public/chunk-*.js
 public/chunk-*.js.map
+.playwright-cli/
