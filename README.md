@@ -1,5 +1,7 @@
 # Header Audit
 
+**Live: https://header-audit.muburke07.workers.dev**
+
 Paste a web address and see how well its security headers protect visitors: a grade for each header, what it stops, and the exact line to fix it for Cloudflare, Netlify, nginx or Apache. A second tab checks a domain's SPF, DMARC and DKIM, and reads pasted email headers to spot phishing. A third checks whether a password has been in a breach without sending it.
 
 ## Run it
@@ -49,6 +51,13 @@ docs/         threat-model.md, sources.md
 
 Every rule and claim is sourced in [docs/sources.md](docs/sources.md).
 
-## Not deployed
+## Deploy
 
-No production deploy yet. Before deploying, confirm the `SCAN_LIMIT` rate-limit binding and the `global_fetch_strictly_public` flag in the Cloudflare dashboard.
+One Cloudflare Worker serves the pages in `public/` and runs `/api/*`. Live since 27 Nov 2026 on Workers (`header-audit`). To redeploy:
+
+```sh
+npm run check
+npx wrangler deploy
+```
+
+Checked on the live site: a scan of a public site works, `169.254.169.254` and `localhost` are refused, other sites cannot call the API (`forbidden-origin`), and a burst of 40 requests gets a 429. The `SCAN_LIMIT` binding is Cloudflare's rate limiter, which counts loosely per location, so treat 10 a minute as a guide, not an exact cap. `global_fetch_strictly_public` is set in `wrangler.jsonc`.

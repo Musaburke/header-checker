@@ -99,4 +99,4 @@ Header Audit is a public page plus one API, `POST /api/scan`, that fetches a URL
 - Grades reflect one response from one location; sites that vary headers by path, cookie or region may grade differently elsewhere.
 - Have I Been Pwned is trusted to answer honestly. A false "not found" only means a weak password is not flagged; it can't expose the password.
 - DoH resolvers are trusted to answer honestly. A poisoned answer could only point at a public address (private ones are refused, and the platform flag blocks the rest).
-- Not deployed yet. Before deploying: confirm the rate-limit binding is active on the account, and check `global_fetch_strictly_public` in the Workers dashboard.
+- The rate limiter is Cloudflare's own and counts loosely per location: a burst of 40 requests on the live site got one 429, not exactly 10 per minute. It slows abuse; it does not cap it exactly.

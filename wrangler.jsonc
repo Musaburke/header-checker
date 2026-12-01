@@ -1,5 +1,5 @@
 // Header Audit: one Worker. Pages in public/ are served as static assets with public/_headers;
-// /api/* runs src/server/worker.ts. Not deployed yet.
+// /api/* runs src/server/worker.ts.
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "header-audit",
