@@ -1,8 +1,12 @@
 # Header Audit
 
-**Live: https://header-audit.muburke07.workers.dev**
+**Live:** https://header-audit.muburke07.workers.dev
 
 Paste a web address and see how well its security headers protect visitors: a grade for each header, what it stops, and the exact line to fix it for Cloudflare, Netlify, nginx or Apache. A second tab checks a domain's SPF, DMARC and DKIM, and reads pasted email headers to spot phishing. A third checks whether a password has been in a breach without sending it.
+
+| Home | A result |
+| --- | --- |
+| ![Header Audit's home page: "Security, in plain words." above a scan box with Website, Email domain, Suspicious email and Password tabs, between two example cards: github.com graded A, 87 of 100, and a top fix for Cross-Origin-Opener-Policy](docs/home.jpg) | ![Results for packet-story.pages.dev: graded A+, 95 of 100, with 2 to fix (Cross-Origin-Resource-Policy and Cross-Origin-Embedder-Policy missing) and 10 passed, including a strict Content-Security-Policy and a year of Strict-Transport-Security](docs/result.jpg) |
 
 ## Run it
 
